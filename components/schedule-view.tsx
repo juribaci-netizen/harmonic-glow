@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { useI18n } from "@/components/language-provider"
-import { Download, MapPin } from "lucide-react"
+import { Download } from "lucide-react"
 import { setActivityParticipation, setBulkParticipation, setProgramParticipation } from '@/app/actions/schedule'
 import { bratislavaNow,timeMinutes } from '@/lib/epc/model'
 import { canChooseParticipation } from '@/lib/work-plan'
@@ -154,13 +154,6 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
   const timeLabel = (a: Activity) =>
     a.startTime ? a.startTime + (a.endTime ? " – " + a.endTime : "") : ""
 
-  const relativeDayLabel = (date: string) => {
-    const currentDay = new Date(todayIso+"T12:00:00Z")
-    const targetDay = new Date(date + "T12:00:00Z")
-    const dayDifference = Math.round((targetDay.getTime() - currentDay.getTime()) / 86_400_000)
-    return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(dayDifference, "day")
-  }
-
   const staffingLabel = (a: Activity) => {
     const text = [a.program, a.notes].filter(Boolean).join(" ")
     return text.match(/Obsadenie(?:\s+sláčikov)?\s+[^.]+\.?/i)?.[0] ?? null
@@ -274,7 +267,7 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
                       const subdued=off||audition
 
                       return (
-                        <article key={a.id} data-activity-id={a.id} data-not-playing={notPlaying?"":undefined} className={"px-4 py-4 "+(subdued||notPlaying?"bg-[#fafafa]":"bg-white")}>
+                        <article key={a.id} data-activity-id={a.id} data-not-playing={notPlaying?"":undefined} className={"px-4 py-3 "+(subdued||notPlaying?"bg-[#fafafa]":"bg-white")}>
                           {a.workProgram&&firstInProgram.get(a.workProgram.id)===a.id&&<div className="mb-4 rounded-xl bg-[#f6f2ec] p-3">
                             <h2 className="text-sm font-semibold leading-snug">{a.workProgram.title}</h2>
                             {canChooseParticipation(a)&&<div className="mt-2.5">
@@ -285,36 +278,24 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
                             </div>}
                           </div>}
                           <div data-activity-content className={notPlaying?"opacity-50":""}>
-                          {index===0&&itemIndex===0&&<p className={"mb-1.5 text-[9px] font-semibold capitalize tracking-[.08em] "+(subdued?"text-black/28":"text-[#9a6c16]")}>{relativeDayLabel(date)}</p>}
                           <div className="flex items-baseline justify-between gap-3">
-                            <h3 className={(subdued?"text-[15px] font-medium text-black/48":"text-[18px] font-semibold text-black")+" leading-tight tracking-[-.025em]"}>{label}</h3>
+                            <h3 className={(subdued?"text-[15px] font-medium text-black/48":"text-[17px] font-semibold text-black")+" leading-tight tracking-[-.025em]"}>{label}{a.conductor&&!off&&!cancelled?<span className="font-normal text-black/45"> · {a.conductor}</span>:null}</h3>
                             {time&&<p className={"shrink-0 tabular-nums "+(subdued?"text-[13px] font-normal text-black/38":"text-[15px] font-medium text-black/68")}>{time}</p>}
                           </div>
-
-                          {!off&&!cancelled&&!repeatedTitle&&<p className="mt-1 text-[12px] leading-snug text-black/48">{a.title}</p>}
-
-                          {!off&&!cancelled&&a.conductor&&(
-                            <p className="mt-2 text-[13px] font-medium text-black/72">
-                              <span className="font-normal text-black/35">Dirigent</span> · {a.conductor}
-                            </p>
-                          )}
-
-                          {!off && !cancelled && program && (
-                            <p className="mt-3 border-t border-black/[.06] pt-3 text-[13px] leading-[1.55] text-black/78">{program}</p>
-                          )}
-
-                          {!off && !cancelled && staffing && (
-                            <div className="mt-3 rounded-xl bg-[#f1f1ef] px-3 py-2.5">
-                              <p className="text-[9px] font-semibold uppercase tracking-[.12em] text-black/38">Obsadenie</p>
-                              <p className="mt-1 text-[13px] font-medium text-black/75">{staffing.replace(/^Obsadenie(?:\s+sláčikov)?\s*/i, "")}</p>
-                            </div>
-                          )}
-
-                          {!off && !cancelled && (a.venue || notes) && (
-                            <div className="mt-3 space-y-1 text-[10px] leading-relaxed text-black/42">
-                              {a.venue&&<p className="flex items-center gap-1.5"><MapPin className="h-3 w-3"/>{a.venue}</p>}
-                              {notes&&<p>{notes}</p>}
-                            </div>
+                          {!off&&!cancelled&&(program||notes||staffing||a.venue||!repeatedTitle)&&(
+                            <details className="group mt-1">
+                              <summary className="min-h-8 cursor-pointer list-none text-[12px] font-medium text-black/45 [&::-webkit-details-marker]:hidden">
+                                <span className="group-open:hidden">Program a detaily ›</span>
+                                <span className="hidden group-open:inline">Skryť detaily</span>
+                              </summary>
+                              <div className="space-y-1.5 pb-1 pt-1 text-[13px] leading-[1.55] text-black/72">
+                                {!repeatedTitle&&<p className="text-black/48">{a.title}</p>}
+                                {program&&<p>{program}</p>}
+                                {staffing&&<p className="text-black/55">{staffing}</p>}
+                                {a.venue&&<p className="text-[12px] text-black/45">{a.venue}</p>}
+                                {notes&&<p className="text-[12px] text-black/45">{notes}</p>}
+                              </div>
+                            </details>
                           )}
                           </div>
                           {canChooseParticipation(a)&&<div className="mt-3 border-t border-black/[.06] pt-3">
