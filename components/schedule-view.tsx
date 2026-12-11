@@ -193,18 +193,17 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
 
   return (
     <div className="mx-auto w-full max-w-[430px] pb-6">
-      <header className="sticky top-14 z-20 -mx-5 border-b border-black/[.05] bg-white/92 px-5 pb-4 pt-3 backdrop-blur-2xl">
+      <header className="sticky top-0 z-20 -mx-5 border-b border-black/[.05] bg-[#faf7f1]/95 px-5 pb-4 pt-[calc(env(safe-area-inset-top)+12px)] backdrop-blur-2xl">
         <div className="flex items-end justify-between gap-4">
-          <div>
-            
-            <h1 className="mt-1 text-[38px] font-normal leading-none tracking-[-.05em]">Plán práce</h1>
+          <div className="min-w-0">
+            <h1 className="text-[38px] font-normal leading-none tracking-[-.05em]">Plán práce</h1>
           </div>
           <a
             href="/api/work-plan"
             target="_blank"
             rel="noreferrer"
             aria-label="Otvoriť PDF plán práce"
-            className="flex h-12 w-12 items-center justify-center rounded-full bg-black text-white transition-transform active:scale-95"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-black text-white transition-transform active:scale-95"
           >
             <Download className="h-[18px] w-[18px]" />
           </a>
@@ -234,7 +233,7 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
           return (
             <div key={date}>
               {monthChanged && (
-                <div className="sticky top-[134px] z-10 -mx-1 mb-2 mt-6 bg-white/92 px-1 py-2 backdrop-blur-xl first:mt-0">
+                <div className="sticky top-[calc(env(safe-area-inset-top)+77px)] z-10 -mx-1 mb-2 mt-6 bg-[#faf7f1]/95 px-1 py-2 backdrop-blur-xl first:mt-0">
                   <p className="text-[14px] font-medium capitalize tracking-[-.02em]">
                     {d.toLocaleDateString(locale,{month:"long",year:"numeric"})}
                   </p>
