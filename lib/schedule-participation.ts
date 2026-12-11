@@ -120,3 +120,30 @@ export async function writeProgramParticipation(userId:string,programId:string,p
     await assertNewParticipationFitsIp(tx,userId,program.activityIds,before.activities)
   })
 }
+
+/** Bulk Hrám/Nehrám for many programs/services in one transaction. */
+export async function writeBulkParticipation(userId:string,programIds:string[],activityIds:number[],playing:boolean) {
+  if(typeof playing!=='boolean'||!Array.isArray(programIds)||!Array.isArray(activityIds)||programIds.length+activityIds.length===0||programIds.length+activityIds.length>500)
+    throw new Error('Neplatná hromadná voľba.')
+  const programs=[...new Set(programIds)].map(id=>workPrograms.find(program=>program.id===id))
+  if(programs.some(program=>!program))throw new Error('Neplatný koncertný program.')
+  const activities=[...new Set(activityIds)]
+  if(activities.some(id=>!Number.isInteger(id)||!seasonData[id-1]||!canChooseParticipation(seasonData[id-1])))
+    throw new Error('Pre niektorú položku sa účasť nevyberá.')
+  await ensureParticipationStore()
+  const affected=[...new Set([...programs.flatMap(program=>program!.activityIds),...activities])]
+  await db.transaction(async tx=>{
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${userId+':ip-planning'}))`)
+    for(const month of [...new Set(affected.map(id=>seasonData[id-1].date.slice(0,7)))].sort())
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${userId+':'+month}))`)
+    const before=await readParticipationState(userId,tx)
+    const choice=playing?'yes':'no'
+    for(const program of programs){
+      await tx.insert(participationChoice).values({userId,key:'program:'+program!.id,choice})
+        .onConflictDoUpdate({target:[participationChoice.userId,participationChoice.key],set:{choice,updatedAt:new Date()}})
+      for(const id of program!.activityIds)await storeParticipationOverride(tx,userId,id,'inherit')
+    }
+    for(const id of activities)await storeParticipationOverride(tx,userId,id,choice)
+    await assertNewParticipationFitsIp(tx,userId,affected,before.activities)
+  })
+}

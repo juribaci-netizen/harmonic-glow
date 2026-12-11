@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { eq } from 'drizzle-orm'
-import { readParticipationState,writeParticipation,writeProgramParticipation,setParticipationOverride,applyParticipation,ensureParticipationStore,ParticipationConflictError } from '../lib/schedule-participation'
+import { readParticipationState,writeParticipation,writeProgramParticipation,writeBulkParticipation,setParticipationOverride,applyParticipation,ensureParticipationStore,ParticipationConflictError } from '../lib/schedule-participation'
 import { db,pool } from '../lib/db'
 import { timeEntry,participationChoice } from '../lib/db/schema'
 import { dayValues } from '../lib/epc/model'
@@ -100,6 +100,18 @@ async function main(){
   const newYear=workPrograms.find(p=>p.id==='novy-rok-2027')!;assert.ok(newYear.activityIds.some(id=>seasonData[id-1].date.startsWith('2027')))
   assert.ok(workPrograms.find(p=>p.id==='olos-2026-12')!.activityIds.every(id=>programByActivity.get(id)!.id!=='cd-2026-09'))
   await assert.rejects(()=>writeParticipation(userId,1,true));await assert.rejects(()=>writeProgramParticipation(userId,'missing',true))
+  // Bulk Hrám/Nehrám: program + loose service in one transaction.
+  await writeBulkParticipation(userId,['cd-2026-09'],[bellini.activityIds[0]],true)
+  let bulkState=await readParticipationState(userId)
+  assert.ok(ids.every(id=>bulkState.activities.get(id)===true),'Bulk program yes applies to all its services')
+  assert.equal(bulkState.activities.get(bellini.activityIds[0]),true)
+  await writeBulkParticipation(userId,['cd-2026-09'],[bellini.activityIds[0]],false)
+  bulkState=await readParticipationState(userId)
+  assert.ok(ids.every(id=>bulkState.activities.get(id)===false))
+  assert.equal(bulkState.activities.get(bellini.activityIds[0]),false)
+  await assert.rejects(()=>writeBulkParticipation(userId,['missing'],[],true))
+  await assert.rejects(()=>writeBulkParticipation(userId,[],[1],true))
+  await assert.rejects(()=>writeBulkParticipation(userId,[],[],true))
   await verifyManualIpGuard(userId+'-ip-guard')
   console.log('PASS: unconfirmed old auto entries have no X; whole program yes/no/unset; future program X; service exception and inheritance; unchanged IP/storage; user isolation; cross-month/year groups; invalid input.')
   console.log('PASS: manual IP overlap guard for service, program and direct EPČ X; atomic rollback; inheritance; allowed Nehrám; exact time boundaries; unknown end/start; confirmed and inactive IP statuses.')

@@ -4,8 +4,11 @@ import { isAudition } from '../work-plan'
 
 export { geometry }
 
-// Confirmed weekly working-time target, shared by planning and reporting.
-export const WEEKLY_TARGET_HOURS = 38.5
+// Weekly working-time target is 40 h. Individual preparation is planned
+// in whole 4-hour stacks toward that target and never above it.
+// Sending never flags weekly totals; if a week cannot reach the
+// target it simply sends as-is.
+export const WEEKLY_TARGET_HOURS = 40
 export const WEEKLY_TARGET_MINUTES = WEEKLY_TARGET_HOURS * 60
 export const MONTHS = ['Január','Február','Marec','Apríl','Máj','Jún','Júl','August','September','Október','November','December']
 export type Slot = 1 | 2
@@ -64,9 +67,15 @@ export function assignedSlots(entries:Entry[], kind:'service'|'ip'):[Entry|undef
     else legacy.push(e)
   }
   for (const e of legacy) {
-    // The original morning/afternoon fields determine a lone legacy timed IP's column.
-    let index=kind==='ip' && legacy.length===1 && (timeMinutes(e.startTime)??(e.status==='auto'?timeMinutes((e.ipRange??automaticRange(e,entries)).split('-')[0]):0)??0)>=720 && !result[1] ? 1 : result.findIndex(x=>!x)
-    if(index>=0 && index<2) result[index]=e
+    // Column 1 is the morning, column 2 the evening: the X (or IP range)
+    // goes by the actual start time, so a lone evening concert lands in
+    // the evening column. When two entries fall in the same half of the
+    // day, the second takes the other column; explicit slot markers
+    // above stay authoritative.
+    const start=timeMinutes(e.startTime)??(kind==='ip'&&e.status==='auto'?timeMinutes((e.ipRange??automaticRange(e,entries)).split('-')[0]):null)
+    const preferred=start===null?result.findIndex(x=>!x):start<720?0:1
+    const index=result[preferred]?1-preferred:preferred
+    if(index>=0 && index<2 && !result[index]) result[index]=e
   }
   return result
 }

@@ -122,7 +122,7 @@ export async function autoFillMonthFromWorkPlan(year: number, month: number) {
     weeklyTotals.push({weekStart:dates[0],totalHours:total})
     const missing=Math.max(0,WEEKLY_TARGET_HOURS-total)
     if(missing>0)shortfalls.push({weekStart:dates[0],missingHours:Math.round(missing*100)/100})
-    for(const ip of planned)await tx.insert(timeEntry).values({...ip,userId,activityId:null,type:'individual',title:'Individuálna príprava',status:'auto',notes:'Automaticky rozvrhnuté podľa vzoru EPČ do fondu 38,5 h/týždeň mimo hraných služieb.'})
+    for(const ip of planned)await tx.insert(timeEntry).values({...ip,userId,activityId:null,type:'individual',title:'Individuálna príprava',status:'auto',notes:'Automaticky rozvrhnuté podľa vzoru EPČ do 40 h/týždeň mimo hraných služieb.'})
   }
 
   revalidatePath("/timesheet")
@@ -150,7 +150,7 @@ export async function getMonthEntries(year: number, month: number) {
 
 /**
  * Creates clearly marked suggestions for individual preparation where a completed
- * working week is below the 38.5 h target. Suggestions never exceed 3 h/day or 8 h/day
+ * working week is below the 40 h target. Suggestions never exceed 3 h/day or 8 h/day
  * total, are placed on weekdays with existing work, and are never silently treated
  * as confirmed worked time (status = "suggested").
  */

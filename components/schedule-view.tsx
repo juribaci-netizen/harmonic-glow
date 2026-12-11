@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useMemo, useState, useTransition } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useI18n } from "@/components/language-provider"
 import { Download, MapPin } from "lucide-react"
-import { setActivityParticipation, setProgramParticipation } from '@/app/actions/schedule'
+import { setActivityParticipation, setBulkParticipation, setProgramParticipation } from '@/app/actions/schedule'
 import { bratislavaNow,timeMinutes } from '@/lib/epc/model'
 import { canChooseParticipation } from '@/lib/work-plan'
 import type { SeasonActivity } from '@/lib/season-data-2026-27'
@@ -24,45 +24,18 @@ type Activity = {
   notes: string | null
 }
 
-function ParticipationSwitch({value,pending,label,onChange,resetLabel}:{value:boolean|null;pending:boolean;label:string;onChange:(value:boolean|null)=>void;resetLabel?:string}) {
-  const state=value===null?'Účasť neurčená':value?'Hrám':'Nehrám'
-  return <div className="mt-3">
-    <div className="flex min-h-11 items-center justify-between gap-3">
-      <span className="text-sm font-medium text-black/75">{state}</span>
-      <button type="button" role="switch" aria-label={label} aria-checked={value===true} disabled={pending}
-        onClick={()=>onChange(value===true?false:true)}
-        className={`relative h-[32px] w-[53px] shrink-0 rounded-full border transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b6f4b] disabled:opacity-50 ${value===true?'border-[#34c759] bg-[#34c759]':'border-black/15 bg-[#e9e9ea]'}`}>
-        <span aria-hidden="true" className={`absolute left-[2px] top-[2px] h-[26px] w-[26px] rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,.3)] transition-transform duration-200 ${value===true?'translate-x-[21px]':''}`}/>
-      </button>
-    </div>
-    {value===null&&<button type="button" disabled={pending} onClick={()=>onChange(false)} className="mt-1 min-h-9 text-xs font-medium text-black/55 underline-offset-2 hover:underline disabled:opacity-50">Nehrám</button>}
-    {resetLabel&&value!==null&&<button type="button" disabled={pending} onClick={()=>onChange(null)} className="mt-1 min-h-9 text-xs text-black/50 underline-offset-2 hover:underline disabled:opacity-50">{resetLabel}</button>}
+/** One-tap Hrám / Nehrám segmented control with large tap targets. */
+function ParticipationButtons({value,pending,label,onChange}:{value:boolean|null;pending:boolean;label:string;onChange:(value:boolean)=>void}) {
+  const option=(optionValue:boolean,text:string,selectedClass:string)=>
+    <button type="button" aria-pressed={value===optionValue} disabled={pending}
+      onClick={()=>{if(value!==optionValue)onChange(optionValue)}}
+      className={`min-h-11 flex-1 rounded-[10px] text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b6f4b] disabled:opacity-60 ${value===optionValue?selectedClass:'bg-black/[.04] text-black/55 active:bg-black/[.08]'}`}>
+      {text}
+    </button>
+  return <div role="group" aria-label={label} className="flex gap-1.5">
+    {option(true,'Hrám','bg-[#34c759] text-white')}
+    {option(false,'Nehrám','bg-black text-white')}
   </div>
-}
-
-function ProgramChoice({ program }: { program: NonNullable<Activity['workProgram']> }) {
-  const [pending,startTransition]=useTransition(),[error,setError]=useState('')
-  const choose=(value:boolean|null)=>startTransition(async()=>{
-    setError('')
-    try{const result=await setProgramParticipation(program.id,value);if(result.error)setError(result.error)}
-    catch{setError('Výber sa nepodarilo uložiť. Skúste to znova.')}
-  })
-  return <div data-program-id={program.id} className="">
-    <ParticipationSwitch label={`Účasť na programe ${program.title}`} value={program.playing} pending={pending} onChange={choose}/>
-    <p role="status" className="mt-2 text-[11px] leading-relaxed text-black/60 empty:hidden">{pending?'Ukladám…':''}</p>
-    {error&&<p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
-  </div>
-}
-function ParticipationChoice({ activity,programControl=false }: { activity: Activity;programControl?:boolean }) {
-  const [pending,startTransition]=useTransition(),[error,setError]=useState('')
-  return <details className="mt-3 border-t border-black/[.06] pt-2">
-    <summary className="cursor-pointer text-[11px] text-black/55">{programControl?'Upraviť túto službu':`${activity.participationOverride?'Výnimka: ':''}${activity.playing===true?'Hrám':activity.playing===false?'Nehrám':'Účasť nevybraná'} · upraviť túto službu`}</summary>
-    <ParticipationSwitch label={`Účasť služby ${activity.date} ${activity.startTime}`} pending={pending}
-      value={activity.playing} resetLabel={activity.participationOverride?'Podľa programu':undefined}
-      onChange={value=>startTransition(async()=>{setError('');try{const result=await setActivityParticipation(activity.id,value);if(result.error)setError(result.error)}catch{setError('Výber sa nepodarilo uložiť. Skúste to znova.')}})}/>
-    <p role="status" className="mt-2 text-[10px] text-black/50 empty:hidden">{pending?'Ukladám…':''}</p>
-    {error&&<p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
-  </details>
 }
 
 export function ScheduleView({ activities,initialNow }: { activities: Activity[];initialNow:string }) {
@@ -95,6 +68,65 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
   )
 
   const firstInProgram=useMemo(()=>{const first=new Map<string,number>();for(const activity of visible)if(activity.workProgram&&!first.has(activity.workProgram.id))first.set(activity.workProgram.id,activity.id);return first},[visible])
+
+  // Optimistic choices, keyed "p:<programId>" / "a:<activityId>", so a tap
+  // highlights instantly while only that row shows as saving.
+  const [optimistic,setOptimistic]=useState<Record<string,boolean|null>>({})
+  const [pendingKeys,setPendingKeys]=useState<ReadonlySet<string>>(new Set())
+  const [errors,setErrors]=useState<Record<string,string>>({})
+  const programValue=(a:Activity)=>a.workProgram?('p:'+a.workProgram.id in optimistic?optimistic['p:'+a.workProgram.id]:a.workProgram.playing):null
+  const activityValue=(a:Activity)=>{
+    if('a:'+a.id in optimistic)return optimistic['a:'+a.id]
+    // A program choice made in this session resets service exceptions.
+    if(a.workProgram&&'p:'+a.workProgram.id in optimistic)return optimistic['p:'+a.workProgram.id]
+    return a.playing
+  }
+  const isOverride=(a:Activity)=>'a:'+a.id in optimistic?optimistic['a:'+a.id]!==null&&optimistic['a:'+a.id]!==programValue(a):a.participationOverride&&!(a.workProgram&&'p:'+a.workProgram.id in optimistic)
+  const runChoice=async(key:string,value:boolean|null,save:()=>Promise<{error?:string}>)=>{
+    const previous=optimistic[key],had=key in optimistic
+    setOptimistic(current=>({...current,[key]:value}))
+    setPendingKeys(current=>new Set(current).add(key))
+    setErrors(current=>({...current,[key]:''}))
+    try{
+      const result=await save()
+      if(result.error)throw new Error(result.error)
+    }catch(error){
+      setOptimistic(current=>{const next={...current};if(had)next[key]=previous;else delete next[key];return next})
+      setErrors(current=>({...current,[key]:error instanceof Error&&error.message?error.message:'Výber sa nepodarilo uložiť. Skúste to znova.'}))
+    }finally{
+      setPendingKeys(current=>{const next=new Set(current);next.delete(key);return next})
+    }
+  }
+  const chooseProgram=(a:Activity,value:boolean)=>{if(a.workProgram)void runChoice('p:'+a.workProgram.id,value,()=>setProgramParticipation(a.workProgram!.id,value))}
+  const chooseActivity=(a:Activity,value:boolean|null)=>void runChoice('a:'+a.id,value,()=>setActivityParticipation(a.id,value))
+
+  const undecided=visible.filter(a=>canChooseParticipation(a)&&activityValue(a)===null)
+  const bulkPending=pendingKeys.has('bulk')
+  const chooseAllUndecided=(value:boolean)=>{
+    // Preserve existing service exceptions: only whole undecided programs
+    // are set as programs, everything else service by service.
+    const programIds=new Set<string>(),activityIds:number[]=[]
+    for(const a of undecided){
+      if(a.workProgram&&programValue(a)===null&&!isOverride(a))programIds.add(a.workProgram.id)
+      else activityIds.push(a.id)
+    }
+    const keys=[...[...programIds].map(id=>'p:'+id),...activityIds.map(id=>'a:'+id)]
+    const previous=keys.map(key=>[key,key in optimistic,optimistic[key]] as const)
+    setOptimistic(current=>({...current,...Object.fromEntries(keys.map(key=>[key,value]))}))
+    setPendingKeys(current=>new Set(current).add('bulk'))
+    setErrors(current=>({...current,bulk:''}))
+    void (async()=>{
+      try{
+        const result=await setBulkParticipation([...programIds],activityIds,value)
+        if(result.error)throw new Error(result.error)
+      }catch(error){
+        setOptimistic(current=>{const next={...current};for(const [key,had,old] of previous){if(had)next[key]=old;else delete next[key]}return next})
+        setErrors(current=>({...current,bulk:error instanceof Error&&error.message?error.message:'Výber sa nepodarilo uložiť. Skúste to znova.'}))
+      }finally{
+        setPendingKeys(current=>{const next=new Set(current);next.delete('bulk');return next})
+      }
+    })()
+  }
 
   const grouped = useMemo(() => {
     const map = new Map<string, Activity[]>()
@@ -190,6 +222,17 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
           <input type="checkbox" checked={showPast} onChange={event => setShowPast(event.target.checked)} className="h-4 w-4 accent-[#8b6f4b]"/>
           Zobraziť aj uplynulé služby
         </label>
+        <div className="mb-4 rounded-[20px] border border-black/[.07] bg-[#f6f2ec] px-4 py-3">
+          <p role="status" className="text-sm font-medium text-black/75">
+            {undecided.length===0?'Všetky zobrazené služby sú vybrané ✓':`Nevybraných služieb: ${undecided.length}`}
+          </p>
+          {undecided.length>0&&<div className="mt-2.5 flex gap-1.5">
+            <button type="button" disabled={bulkPending} onClick={()=>chooseAllUndecided(true)} className="min-h-11 flex-1 rounded-[10px] bg-[#34c759] text-sm font-semibold text-white transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b6f4b] disabled:opacity-60">Hrám všetko</button>
+            <button type="button" disabled={bulkPending} onClick={()=>chooseAllUndecided(false)} className="min-h-11 flex-1 rounded-[10px] bg-black text-sm font-semibold text-white transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b6f4b] disabled:opacity-60">Nehrám všetko</button>
+          </div>}
+          {bulkPending&&<p role="status" className="mt-2 text-[11px] text-black/55">Ukladám…</p>}
+          {errors.bulk&&<p role="alert" className="mt-2 text-xs text-red-700">{errors.bulk}</p>}
+        </div>
         {grouped.map(([date, items], index) => {
           const d = new Date(date + "T00:00:00")
           const monthChanged = index === 0 || grouped[index-1][0].slice(0,7) !== date.slice(0,7)
@@ -227,15 +270,19 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
                       const notes=cleanNotes(a)
                       const label=cancelled ? "Zrušená" : off ? "Voľno" : audition ? a.title : typeLabel(a.type)
                       const repeatedTitle=a.title.trim().toLocaleLowerCase(locale)===label.trim().toLocaleLowerCase(locale)
-                      const notPlaying=a.playing===false
+                      const notPlaying=activityValue(a)===false
                       const subdued=off||audition
 
                       return (
                         <article key={a.id} data-activity-id={a.id} data-not-playing={notPlaying?"":undefined} className={"px-4 py-4 "+(subdued||notPlaying?"bg-[#fafafa]":"bg-white")}>
                           {a.workProgram&&firstInProgram.get(a.workProgram.id)===a.id&&<div className="mb-4 rounded-xl bg-[#f6f2ec] p-3">
                             <h2 className="text-sm font-semibold leading-snug">{a.workProgram.title}</h2>
-                            {canChooseParticipation(a)&&<ProgramChoice program={a.workProgram}/>}
-                            
+                            {canChooseParticipation(a)&&<div className="mt-2.5">
+                              <p className="mb-1.5 text-[11px] font-medium text-black/55">Celý program</p>
+                              <ParticipationButtons label={`Účasť na programe ${a.workProgram.title}`} value={programValue(a)} pending={pendingKeys.has('p:'+a.workProgram.id)} onChange={value=>chooseProgram(a,value)}/>
+                              {pendingKeys.has('p:'+a.workProgram.id)&&<p role="status" className="mt-1.5 text-[11px] text-black/55">Ukladám…</p>}
+                              {errors['p:'+a.workProgram.id]&&<p role="alert" className="mt-1.5 text-xs text-red-700">{errors['p:'+a.workProgram.id]}</p>}
+                            </div>}
                           </div>}
                           <div data-activity-content className={notPlaying?"opacity-50":""}>
                           {index===0&&itemIndex===0&&<p className={"mb-1.5 text-[9px] font-semibold capitalize tracking-[.08em] "+(subdued?"text-black/28":"text-[#9a6c16]")}>{relativeDayLabel(date)}</p>}
@@ -270,7 +317,15 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
                             </div>
                           )}
                           </div>
-                          {canChooseParticipation(a)&&!a.workProgram&&<ParticipationChoice activity={a}/>}
+                          {canChooseParticipation(a)&&<div className="mt-3 border-t border-black/[.06] pt-3">
+                            {a.workProgram&&firstInProgram.get(a.workProgram.id)===a.id&&<p className="mb-1.5 text-[11px] font-medium text-black/55">Len táto služba</p>}
+                            <ParticipationButtons label={`Účasť služby ${a.date} ${a.startTime??''}`} value={activityValue(a)} pending={pendingKeys.has('a:'+a.id)} onChange={value=>chooseActivity(a,value)}/>
+                            <div className="flex items-center gap-3">
+                              {isOverride(a)&&a.workProgram&&<button type="button" disabled={pendingKeys.has('a:'+a.id)} onClick={()=>chooseActivity(a,null)} className="min-h-9 text-xs font-medium text-black/55 underline-offset-2 hover:underline disabled:opacity-50">Výnimka · podľa programu</button>}
+                              {pendingKeys.has('a:'+a.id)&&<p role="status" className="text-[11px] text-black/55">Ukladám…</p>}
+                            </div>
+                            {errors['a:'+a.id]&&<p role="alert" className="mt-1 text-xs text-red-700">{errors['a:'+a.id]}</p>}
+                          </div>}
                         </article>
                       )
                     })}

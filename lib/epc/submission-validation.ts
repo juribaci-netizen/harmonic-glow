@@ -1,4 +1,4 @@
-import { WEEKLY_TARGET_HOURS, isIp, isService, timeMinutes, type Entry, type Ensemble } from './model'
+import { isIp, isService, timeMinutes, type Entry, type Ensemble } from './model'
 
 type SubmissionReport = {
   fullName: string
@@ -12,13 +12,8 @@ export function submissionIssues(report:SubmissionReport,year:number,month:numbe
   if(!report.fullName?.trim())issues.push('Doplňte meno a priezvisko.')
   if(!['orchester','zbor','sko'].includes(report.ensemble??''))issues.push('Zakrúžkujte súbor: orchester, zbor alebo SKO.')
   if(!report.signatureData)issues.push('Doplňte podpis.')
-  const first=new Date(Date.UTC(year,month,1)),last=new Date(Date.UTC(year,month+1,0))
-  first.setUTCDate(first.getUTCDate()-(first.getUTCDay()+6)%7)
-  for(let day=new Date(first);day<=last;day.setUTCDate(day.getUTCDate()+7)){
-    const key=day.toISOString().slice(0,10),total=report.weeklyTotals?.find(w=>w.weekStart===key)?.totalHours
-    if(total===undefined||!Number.isFinite(total))issues.push('Nedá sa overiť súčet týždňa od '+key+'.')
-    else if(total<WEEKLY_TARGET_HOURS||total>WEEKLY_TARGET_HOURS+1)issues.push('Týždeň od '+key+' má '+total.toLocaleString('sk-SK')+' h. Skontrolujte fond 38,5 h (rezerva najviac 1 h).')
-  }
+  // No weekly-hours flags: the planner fills 4-hour stacks toward the
+  // 40 h target, and a week that cannot reach it sends as-is.
   const active=report.entries.filter(e=>!['removed','suggested','unconfirmed'].includes(e.status)&&(isIp(e)||isService(e)))
   const invalid=active.filter(e=>{
     const start=timeMinutes(e.startTime),end=timeMinutes(e.endTime),hours=Number(e.hours)

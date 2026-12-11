@@ -2,18 +2,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { proposeEpcRepairs,confirmEpcRepair } from '@/app/actions/epc-repairs'
-import type { PreparationRepair } from '@/lib/epc/preparation-repairs'
 import { setManualService,setManualIpTime } from '@/app/actions/time-entries'
 import { saveEpcSignature,saveEpcEnsemble } from '@/app/actions/epc-signature'
 import { saveEpcName } from '@/app/actions/profile'
 import { EpcForm, type EpcFormHandle } from './epc-form'
 import { MONTHS,parseRange,type Entry,type Slot,type Ensemble } from '@/lib/epc/model'
 
-type Report={submissionIssues?:string[];shortfalls?:{weekStart:string;missingHours:number}[];weeklyTotals?:{weekStart:string;totalHours:number}[];entries:Entry[];signatureData:string|null;ensemble:Ensemble|null;fullName:string}
+type Report={submissionIssues?:string[];weeklyTotals?:{weekStart:string;totalHours:number}[];entries:Entry[];signatureData:string|null;ensemble:Ensemble|null;fullName:string}
 export function TimesheetView({initialEntries,year:initialYear,month:initialMonth,userId,fullName,pdfEditor=false}:{initialEntries:Entry[];year:number;month:number;userId:string;fullName:string;pdfEditor?:boolean}) {
   const router=useRouter(),editor=useRef<EpcFormHandle>(null)
-  const [repairs,setRepairs]=useState<PreparationRepair[]|null>(null),[proposing,setProposing]=useState(false)
   const [validationOpen,setValidationOpen]=useState(false)
   const [savingAll,setSavingAll]=useState(false)
   const [sharing,setSharing]=useState(false),[shareFallback,setShareFallback]=useState(false)
@@ -24,7 +21,7 @@ export function TimesheetView({initialEntries,year:initialYear,month:initialMont
   const [dirty,setDirty]=useState<Record<string,boolean>>({})
   const [signing,setSigning]=useState(false),[hasInk,setHasInk]=useState(false)
   const canvas=useRef<HTMLCanvasElement>(null),drawing=useRef(false),requestId=useRef(0),inFlight=useRef(false)
-  const locked=loading||saving||sharing||proposing,hasDrafts=Object.values(dirty).some(Boolean)
+  const locked=loading||saving||sharing,hasDrafts=Object.values(dirty).some(Boolean)
   const dirtyChanged=useCallback((key:string,value:boolean)=>setDirty(state=>({...state,[key]:value})),[])
   const fetchReport=async(y:number,m:number)=>{
     const response=await fetch(`/api/epc-report?year=${y}&month=${m}`,{cache:'no-store'})
@@ -34,7 +31,7 @@ export function TimesheetView({initialEntries,year:initialYear,month:initialMont
   useEffect(()=>{
     let cancelled=false
     const id=++requestId.current
-    setLoading(true);setValidationOpen(false);setRepairs(null);setError('');setStatus('');setDirty({});setReport({entries:[],signatureData:null,ensemble:null,fullName})
+    setLoading(true);setValidationOpen(false);setError('');setStatus('');setDirty({});setReport({entries:[],signatureData:null,ensemble:null,fullName})
     ;(async()=>{
       let next=await fetchReport(year,month)
       // Previous versions were single-user and stored signatures locally. Import without deleting or replacing them.
@@ -63,7 +60,7 @@ export function TimesheetView({initialEntries,year:initialYear,month:initialMont
   },[year,month,locked,hasDrafts])
   const mutate=async(action:()=>Promise<unknown>)=>{
     if(inFlight.current)throw new Error('Prebieha ukladanie.')
-    inFlight.current=true;setRepairs(null);setSaving(true);setError('');setStatus('Ukladám…')
+    inFlight.current=true;setSaving(true);setError('');setStatus('Ukladám…')
     try {const result=await action();if(result&&typeof result==='object'&&'error' in result&&typeof result.error==='string')throw new Error(result.error);setReport(await fetchReport(year,month));setStatus('Uložené')}
     catch(e){setError(e instanceof Error?e.message:'Zmenu sa nepodarilo uložiť.');setStatus('');throw e}
     finally{inFlight.current=false;setSaving(false)}
@@ -133,16 +130,6 @@ export function TimesheetView({initialEntries,year:initialYear,month:initialMont
       }
     }finally{setSharing(false)}
   }
-  const suggestRepair=async()=>{
-    if(locked||hasDrafts)return
-    setProposing(true);setError('')
-    try{setRepairs(await proposeEpcRepairs(year,month))}
-    catch(e){setError(e instanceof Error?e.message:'Návrh sa nepodarilo pripraviť.')}
-    finally{setProposing(false)}
-  }
-  const acceptRepair=async(proposal:PreparationRepair)=>{
-    try{await mutate(()=>confirmEpcRepair(year,month,proposal))}catch{}
-  }
   const saveChanges=async(goBack=false)=>{
     if(locked||savingAll)return
     setSavingAll(true);setError('');setStatus('Ukladám…')
@@ -179,17 +166,6 @@ export function TimesheetView({initialEntries,year:initialYear,month:initialMont
       <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5">
         <h2 id="validation-title" className="text-xl font-semibold">Kontrola výkazu</h2>
         {sendIssues.length?<div className="mt-3 text-sm text-black/80"><ul className="list-disc space-y-1 pl-5">{sendIssues.map(issue=><li key={issue}>{issue}</li>)}</ul>
-          {!!report.shortfalls?.length&&<button type="button" disabled={locked||hasDrafts} onClick={()=>void suggestRepair()} className="mt-3 rounded-lg border border-amber-900/20 bg-white px-3 py-2 font-medium disabled:opacity-40">{proposing?'Pripravujem návrh…':'Navrhnúť doplnenie hodín'}</button>}
-          {repairs!==null&&<div className="mt-3 space-y-3">
-            <p>Návrh sa nezapíše bez potvrdenia. Pri minulých dňoch potvrďte iba prípravu, ktorá skutočne prebehla.</p>
-            {!repairs.length&&<p>Nenašiel sa bezpečný voľný čas. Skontrolujte časy služieb a ručné zápisy; meno, súbor a podpis doplňte vo formulári.</p>}
-            {repairs.map(p=><div key={p.weekStart} className="rounded-lg border border-amber-900/15 bg-white p-3">
-              <p className="font-medium">{p.date.split('-').reverse().join('. ')} · {p.startTime}–{p.endTime} · +{p.hours.toLocaleString('sk-SK')} h</p>
-              <p className="mt-1">V týždni chýba {p.missingHours.toLocaleString('sk-SK')} h.{p.replacesCleared?' Potvrdenie nahradí ručne vynechanú prípravu v tomto políčku.':''}</p>
-              <button type="button" disabled={locked||hasDrafts} onClick={()=>void acceptRepair(p)} className="mt-2 rounded-lg bg-black px-3 py-2 text-white disabled:opacity-40">Potvrdiť tento čas</button>
-            </div>)}
-            <button type="button" onClick={()=>setRepairs(null)} className="underline">Zrušiť návrh</button>
-          </div>}
         </div>:<p className="mt-3 text-sm">Výkaz je pripravený na odoslanie.</p>}
         <button autoFocus type="button" onClick={()=>setValidationOpen(false)} className="mt-4 w-full rounded-xl border border-black/15 p-3">Zavrieť</button>
       </div>

@@ -34,4 +34,22 @@ assert.deepEqual(parseRange(''),[null,null])
 assert.equal(bratislavaNow(new Date('2026-09-10T23:00:00Z')).date,'2026-09-11')
 assert.equal(Object.keys(geometry.fields).length,132)
 assert.deepEqual(fieldRect('Check Box 1.1'),{x:110.5451,y:666.3561,width:156.0731-110.5451,height:683.0841-666.3561,top:841.9201-683.0841})
+// X marks follow the clock: morning column before 12:00, evening from 12:00.
+const past={date:'2026-06-02',minutes:0}
+assert.deepEqual(dayValues([e({type:'concert',title:'Koncert',startTime:'19:00',endTime:'21:00',hours:'2'})],'2026-06-01',past).services,[false,true])
+assert.deepEqual(dayValues([e({})],'2026-06-01',past).services,[true,false])
+assert.deepEqual(dayValues([e({}),e({id:2,type:'concert',title:'Koncert',startTime:'19:00',endTime:'21:00',hours:'2'})],'2026-06-01',past).services,[true,true])
+assert.equal(assignedSlots([e({startTime:'12:00',endTime:'14:00'})],'service')[1]?.id,1)
+assert.equal(assignedSlots([e({startTime:'11:30',endTime:'13:30'})],'service')[0]?.id,1)
+// Two services in the same half of the day still fill both columns.
+const twoEvenings=assignedSlots([e({id:1,startTime:'17:00',endTime:'19:00'}),e({id:2,startTime:'19:30',endTime:'21:30'})],'service')
+assert.deepEqual(twoEvenings.map(x=>x?.id),[2,1])
+const twoMornings=assignedSlots([e({id:1,startTime:'09:00',endTime:'11:00'}),e({id:2,startTime:'11:00',endTime:'13:00'})],'service')
+assert.deepEqual(twoMornings.map(x=>x?.id),[1,2])
+// An explicit slot marker beats the clock.
+const marked=e({id:3,status:'manual',startTime:'19:00',endTime:'21:00',notes:slotNote(null,'service',1)})
+assert.equal(assignedSlots([marked],'service')[0]?.id,3)
+// IP ranges use the same morning/evening columns.
+assert.deepEqual(dayValues([e({type:'individual',status:'manual',startTime:'08:00',endTime:'12:00',hours:'4'})],'2026-06-01',past).ranges,['08:00-12:00',''])
+assert.deepEqual(dayValues([e({type:'individual',status:'manual',startTime:'14:00',endTime:'18:00',hours:'4'})],'2026-06-01',past).ranges,['','14:00-18:00'])
 console.log('EPC model: progressive filling, manual overrides, column identity, time validation and 132 field coordinates passed.')
