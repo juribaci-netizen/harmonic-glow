@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "tsx tests/epc-model.test.ts && tsx tests/epc-pdf.test.ts && tsx tests/ip-planning.test.ts && tsx tests/preparation-repairs.test.ts && tsx tests/submission-validation.test.ts && tsx tests/work-plan-days-off.test.ts",
+    "test": "tsx tests/epc-model.test.ts && tsx tests/epc-pdf.test.ts && tsx tests/ip-planning.test.ts && tsx tests/preparation-repairs.test.ts && tsx tests/submission-validation.test.ts && tsx tests/work-plan-days-off.test.ts && tsx tests/pieces.test.ts",
     "test:db": "tsx tests/schedule-participation.test.ts && tsx tests/epc-storage.test.ts"
   },
   "dependencies": {

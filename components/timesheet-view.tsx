@@ -142,49 +142,49 @@ export function TimesheetView({initialEntries,year:initialYear,month:initialMont
   return <div className="space-y-5">
     {pdfEditor&&<div className="sticky top-14 z-20 -mx-2 border-b border-black/10 bg-white/95 px-2 py-3 sm:-mx-5 sm:px-5 backdrop-blur-xl">
       <div className="flex flex-wrap gap-2">
-        {pdfEditor&&<button type="button" disabled={locked||savingAll} onPointerDown={e=>e.preventDefault()} onClick={()=>void saveChanges(true)} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-black/15 px-3 text-xs font-medium disabled:opacity-40"><ArrowLeft className="h-4 w-4" aria-hidden="true"/>Späť do aplikácie</button>}
+        {pdfEditor&&<button type="button" disabled={locked||savingAll} onPointerDown={e=>e.preventDefault()} onClick={()=>void saveChanges(true)} className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-black/15 px-3 text-[15px] font-semibold disabled:opacity-40"><ArrowLeft className="h-4 w-4" aria-hidden="true"/>Späť do aplikácie</button>}
       </div>
-      <p aria-live="polite" className="mt-1.5 text-xs text-black/60 empty:hidden">{error||((savingAll||saving)?'Ukladám zmeny…':hasDrafts?'Máte neuložené zmeny.':status)}</p>
+      <p aria-live="polite" className="mt-1.5 text-[14px] text-black/75 empty:hidden">{error||((savingAll||saving)?'Ukladám zmeny…':hasDrafts?'Máte neuložené zmeny.':status)}</p>
     </div>}
     {pdfEditor&&<header className="pt-1"><h1 className="ios-title mt-1">Úprava PDF</h1></header>}
     <section className="rounded-[22px] border border-black/10 bg-white">
       <div className="grid grid-cols-[44px_1fr_44px] items-center border-b border-black/10 p-3">
-        <button aria-label="Predchádzajúci mesiac" disabled={locked||hasDrafts} onClick={()=>changeMonth(-1)} className="flex h-11 items-center justify-center rounded-full disabled:opacity-30"><ChevronLeft/></button>
-        <h2 className="text-center text-[18px] font-semibold">{MONTHS[month]} {year}</h2>
-        <button aria-label="Nasledujúci mesiac" disabled={locked||hasDrafts} onClick={()=>changeMonth(1)} className="flex h-11 items-center justify-center rounded-full disabled:opacity-30"><ChevronRight/></button>
+        <button aria-label="Predchádzajúci mesiac" disabled={locked||hasDrafts} onClick={()=>changeMonth(-1)} className="flex h-12 w-12 items-center justify-center rounded-full disabled:opacity-30"><ChevronLeft/></button>
+        <h2 className="text-center text-[20px] font-semibold">{MONTHS[month]} {year}</h2>
+        <button aria-label="Nasledujúci mesiac" disabled={locked||hasDrafts} onClick={()=>changeMonth(1)} className="flex h-12 w-12 items-center justify-center rounded-full disabled:opacity-30"><ChevronRight/></button>
       </div>
-      {error&&<p role="alert" className="mx-3 mb-3 rounded-lg bg-red-50 p-3 text-xs text-red-800">{error}</p>}
-      <p role="status" aria-live="polite" className="px-3 text-xs text-black/60 empty:hidden">{loading?'Načítavam výkaz…':saving?status:hasDrafts?'Neuložená zmena':status}</p>
+      {error&&<p role="alert" className="mx-3 mb-3 rounded-lg bg-red-50 p-3 text-[15px] text-red-800">{error}</p>}
+      <p role="status" aria-live="polite" className="px-3 text-[14px] text-black/75 empty:hidden">{loading?'Načítavam výkaz…':saving?status:hasDrafts?'Neuložená zmena':status}</p>
       {!loading&&<EpcForm editorRef={editor} key={`${year}-${month}`} entries={report.entries} year={year} month={month} name={report.fullName} signatureData={report.signatureData} ensemble={report.ensemble} zoom={1} busy={saving} showPlannedPreparation onService={saveService} onRange={saveRange} onName={saveName} onEnsemble={value=>mutate(()=>saveEpcEnsemble(year,month,value))} onDirty={dirtyChanged}/>}
       <div className="grid grid-cols-2 gap-3 p-3">
-        <a href={locked||hasDrafts?undefined:`${pdfUrl}&download=1`} aria-disabled={locked||hasDrafts} download={`EPC-${year}-${String(month+1).padStart(2,'0')}.pdf`} className={`block rounded-xl border border-black/15 bg-white px-4 py-3 text-center text-sm font-medium text-black ${locked||hasDrafts?'pointer-events-none opacity-40':''}`}>Vytlačiť</a>
-        <button disabled={locked||hasDrafts} onClick={()=>{setHasInk(false);setSigning(true)}} className="w-full rounded-xl bg-black px-4 py-3 text-sm font-medium text-white disabled:opacity-40">Podpísať</button>
+        <a href={locked||hasDrafts?undefined:`${pdfUrl}&download=1`} aria-disabled={locked||hasDrafts} download={`EPC-${year}-${String(month+1).padStart(2,'0')}.pdf`} className={`block rounded-xl border border-black/15 bg-white flex min-h-12 items-center justify-center px-4 py-3 text-center text-[16px] font-semibold text-black ${locked||hasDrafts?'pointer-events-none opacity-40':''}`}>Vytlačiť</a>
+        <button disabled={locked||hasDrafts} onClick={()=>{setHasInk(false);setSigning(true)}} className="w-full rounded-xl bg-black min-h-12 px-4 py-3 text-[16px] font-semibold text-white disabled:opacity-40">Podpísať</button>
         <button type="button" disabled={locked||hasDrafts} onClick={()=>void sharePdf()} className="col-span-2 min-h-14 rounded-xl bg-[#a8e6a3] px-4 py-4 text-base font-semibold text-[#163b20] transition-colors hover:bg-[#93d98d] disabled:opacity-40">{sharing?'Pripravujem PDF…':'Odoslať'}</button>
       </div>
     </section>
     {validationOpen&&<div role="dialog" aria-modal="true" aria-labelledby="validation-title" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30 p-4" onKeyDown={e=>{if(e.key==='Escape')setValidationOpen(false)}}>
       <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5">
-        <h2 id="validation-title" className="text-xl font-semibold">Kontrola výkazu</h2>
-        {sendIssues.length?<div className="mt-3 text-sm text-black/80"><ul className="list-disc space-y-1 pl-5">{sendIssues.map(issue=><li key={issue}>{issue}</li>)}</ul>
-        </div>:<p className="mt-3 text-sm">Výkaz je pripravený na odoslanie.</p>}
+        <h2 id="validation-title" className="text-[22px] font-semibold">Kontrola výkazu</h2>
+        {sendIssues.length?<div className="mt-3 text-[16px] text-black/80"><ul className="list-disc space-y-1 pl-5">{sendIssues.map(issue=><li key={issue}>{issue}</li>)}</ul>
+        </div>:<p className="mt-3 text-[16px]">Výkaz je pripravený na odoslanie.</p>}
         <button autoFocus type="button" onClick={()=>setValidationOpen(false)} className="mt-4 w-full rounded-xl border border-black/15 p-3">Zavrieť</button>
       </div>
     </div>}
     {shareFallback&&<div role="dialog" aria-modal="true" aria-labelledby="send-title" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30 p-4" onKeyDown={e=>{if(e.key==='Escape')setShareFallback(false)}}>
       <div className="w-full max-w-md rounded-2xl bg-white p-5">
-        <h2 id="send-title" className="text-xl font-semibold">Odoslať výkaz</h2>
-        <p className="mt-3 text-sm text-black/70">Tento prehliadač nepodporuje priame zdieľanie PDF. Stiahni výkaz a prilož ho k e-mailu alebo správe.</p>
-        <a href={`${pdfUrl}&download=1&send=1`} download className="mt-4 block rounded-xl bg-[#78552f] p-3 text-center font-medium text-white">Stiahnuť PDF</a>
+        <h2 id="send-title" className="text-[22px] font-semibold">Odoslať výkaz</h2>
+        <p className="mt-3 text-[16px] text-black/70">Tento prehliadač nepodporuje priame zdieľanie PDF. Stiahni výkaz a prilož ho k e-mailu alebo správe.</p>
+        <a href={`${pdfUrl}&download=1&send=1`} download className="mt-4 block rounded-xl bg-[#78552f] flex min-h-12 items-center justify-center p-3 text-center text-[16px] font-semibold text-white">Stiahnuť PDF</a>
         <button autoFocus type="button" onClick={()=>setShareFallback(false)} className="mt-3 w-full rounded-xl border border-black/15 p-3">Zavrieť</button>
       </div>
     </div>}
     {signing&&<div role="dialog" aria-modal="true" aria-labelledby="signature-title" className="fixed inset-0 z-[100] flex items-center justify-center bg-black/30 p-4">
       <div className="w-full max-w-md rounded-2xl bg-white p-5">
-        <h2 id="signature-title" className="text-xl font-semibold">Podpis · {MONTHS[month]} {year}</h2>
+        <h2 id="signature-title" className="text-[22px] font-semibold">Podpis · {MONTHS[month]} {year}</h2>
         <canvas aria-label="Podpis zamestnanca" ref={canvas} width={720} height={260} onPointerDown={startSign} onPointerMove={drawSign} onPointerUp={()=>{drawing.current=false}} onPointerCancel={()=>{drawing.current=false}} className="mt-3 h-[170px] w-full touch-none rounded-xl border border-black/20"/>
         <div className="mt-3 flex justify-between text-sm"><button disabled={saving} onClick={()=>{canvas.current?.getContext('2d')?.clearRect(0,0,720,260);setHasInk(false)}}>Vymazať kresbu</button><button disabled={saving} onClick={()=>setSigning(false)}>Zrušiť</button></div>
-        {error&&<p role="alert" className="mt-3 text-sm text-red-800">{error}</p>}
-        <button disabled={!hasInk||saving} onClick={confirmSign} className="mt-4 w-full rounded-xl bg-black p-3 text-sm text-white disabled:opacity-40">{saving?'Ukladám…':'Uložiť podpis'}</button>
+        {error&&<p role="alert" className="mt-3 text-[16px] text-red-800">{error}</p>}
+        <button disabled={!hasInk||saving} onClick={confirmSign} className="mt-4 min-h-12 w-full rounded-xl bg-[#16233a] p-3 text-[16px] font-semibold text-white disabled:opacity-40">{saving?'Ukladám…':'Uložiť podpis'}</button>
       </div>
     </div>}
   </div>

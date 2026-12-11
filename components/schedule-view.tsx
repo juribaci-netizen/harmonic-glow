@@ -6,6 +6,7 @@ import { Download } from "lucide-react"
 import { setActivityParticipation, setBulkParticipation, setProgramParticipation } from '@/app/actions/schedule'
 import { bratislavaNow,timeMinutes } from '@/lib/epc/model'
 import { canChooseParticipation } from '@/lib/work-plan'
+import { piecesLine } from '@/lib/pieces'
 import type { SeasonActivity } from '@/lib/season-data-2026-27'
 
 type Activity = {
@@ -29,12 +30,12 @@ function ParticipationButtons({value,pending,label,onChange}:{value:boolean|null
   const option=(optionValue:boolean,text:string,selectedClass:string)=>
     <button type="button" aria-pressed={value===optionValue} disabled={pending}
       onClick={()=>{if(value!==optionValue)onChange(optionValue)}}
-      className={`min-h-11 flex-1 rounded-[10px] text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b6f4b] disabled:opacity-60 ${value===optionValue?selectedClass:'bg-black/[.04] text-black/55 active:bg-black/[.08]'}`}>
+      className={`min-h-12 flex-1 rounded-[12px] text-[16px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b6f4b] disabled:opacity-60 ${value===optionValue?selectedClass:'bg-black/[.04] text-black/70 active:bg-black/[.08]'}`}>
       {text}
     </button>
   return <div role="group" aria-label={label} className="flex gap-1.5">
-    {option(true,'Hrám','bg-[#34c759] text-white')}
-    {option(false,'Nehrám','bg-black text-white')}
+    {option(true,'Hrám','bg-[#1e7d32] text-white')}
+    {option(false,'Nehrám','bg-[#16233a] text-white')}
   </div>
 }
 
@@ -196,14 +197,14 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
         <div className="flex items-end justify-between gap-4">
           <div>
             
-            <h1 className="mt-1 text-[36px] font-normal leading-none tracking-[-.05em]">Plán práce</h1>
+            <h1 className="mt-1 text-[38px] font-normal leading-none tracking-[-.05em]">Plán práce</h1>
           </div>
           <a
             href="/api/work-plan"
             target="_blank"
             rel="noreferrer"
             aria-label="Otvoriť PDF plán práce"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-black text-white transition-transform active:scale-95"
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-black text-white transition-transform active:scale-95"
           >
             <Download className="h-[18px] w-[18px]" />
           </a>
@@ -211,8 +212,8 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
       </header>
 
       <div className="pt-4">
-        <label className="flex min-h-11 items-center gap-2 text-[12px] text-black/60">
-          <input type="checkbox" checked={showPast} onChange={event => setShowPast(event.target.checked)} className="h-4 w-4 accent-[#8b6f4b]"/>
+        <label className="flex min-h-12 items-center gap-2.5 text-[15px] text-black/60">
+          <input type="checkbox" checked={showPast} onChange={event => setShowPast(event.target.checked)} className="h-6 w-6 accent-[#9a6b2f]"/>
           Zobraziť aj uplynulé služby
         </label>
         <div className="mb-4 rounded-[20px] border border-black/[.07] bg-[#f6f2ec] px-4 py-3">
@@ -220,10 +221,10 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
             {undecided.length===0?'Všetky zobrazené služby sú vybrané ✓':`Nevybraných služieb: ${undecided.length}`}
           </p>
           {undecided.length>0&&<div className="mt-2.5 flex gap-1.5">
-            <button type="button" disabled={bulkPending} onClick={()=>chooseAllUndecided(true)} className="min-h-11 flex-1 rounded-[10px] bg-[#34c759] text-sm font-semibold text-white transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b6f4b] disabled:opacity-60">Hrám všetko</button>
-            <button type="button" disabled={bulkPending} onClick={()=>chooseAllUndecided(false)} className="min-h-11 flex-1 rounded-[10px] bg-black text-sm font-semibold text-white transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b6f4b] disabled:opacity-60">Nehrám všetko</button>
+            <button type="button" disabled={bulkPending} onClick={()=>chooseAllUndecided(true)} className="min-h-12 flex-1 rounded-[12px] bg-[#1e7d32] text-[16px] font-semibold text-white transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b6f4b] disabled:opacity-60">Hrám všetko</button>
+            <button type="button" disabled={bulkPending} onClick={()=>chooseAllUndecided(false)} className="min-h-12 flex-1 rounded-[12px] bg-[#16233a] text-[16px] font-semibold text-white transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8b6f4b] disabled:opacity-60">Nehrám všetko</button>
           </div>}
-          {bulkPending&&<p role="status" className="mt-2 text-[11px] text-black/55">Ukladám…</p>}
+          {bulkPending&&<p role="status" className="mt-2 text-[13px] text-black/70">Ukladám…</p>}
           {errors.bulk&&<p role="alert" className="mt-2 text-xs text-red-700">{errors.bulk}</p>}
         </div>
         {grouped.map(([date, items], index) => {
@@ -243,11 +244,11 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
               <section className="mb-3 overflow-hidden rounded-[20px] border border-black/[.07] bg-white">
                 <div className="flex">
                   <div className="flex w-[66px] shrink-0 flex-col items-center justify-start border-r border-black/[.06] bg-[#f7f7f8] py-4">
-                    <span className="text-[10px] font-normal uppercase tracking-[.05em] text-black/38">
+                    <span className="text-[12px] font-semibold uppercase tracking-[.05em] text-black/62">
                       {d.toLocaleDateString(locale,{weekday:"short"}).replace(".","")}
                     </span>
                     <span className="text-[34px] font-normal leading-none tracking-[-.04em]">{d.getDate()}</span>
-                    <span className="mt-1 text-[10px] font-normal uppercase tracking-[.05em] text-black/38">
+                    <span className="mt-1 text-[12px] font-semibold uppercase tracking-[.05em] text-black/62">
                       {d.toLocaleDateString(locale,{month:"short"}).replace(".","")}
                     </span>
                   </div>
@@ -261,6 +262,7 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
                       const staffing=staffingLabel(a)
                       const program=resolvedProgram(a)
                       const notes=cleanNotes(a)
+                      const pieces=!off&&!cancelled?piecesLine(program,a.notes):null
                       const label=cancelled ? "Zrušená" : off ? "Voľno" : audition ? a.title : typeLabel(a.type)
                       const repeatedTitle=a.title.trim().toLocaleLowerCase(locale)===label.trim().toLocaleLowerCase(locale)
                       const notPlaying=activityValue(a)===false
@@ -271,39 +273,40 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
                           {a.workProgram&&firstInProgram.get(a.workProgram.id)===a.id&&<div className="mb-4 rounded-xl bg-[#f6f2ec] p-3">
                             <h2 className="text-sm font-semibold leading-snug">{a.workProgram.title}</h2>
                             {canChooseParticipation(a)&&<div className="mt-2.5">
-                              <p className="mb-1.5 text-[11px] font-medium text-black/55">Celý program</p>
+                              <p className="mb-1.5 text-[13px] font-medium text-black/70">Celý program</p>
                               <ParticipationButtons label={`Účasť na programe ${a.workProgram.title}`} value={programValue(a)} pending={pendingKeys.has('p:'+a.workProgram.id)} onChange={value=>chooseProgram(a,value)}/>
-                              {pendingKeys.has('p:'+a.workProgram.id)&&<p role="status" className="mt-1.5 text-[11px] text-black/55">Ukladám…</p>}
+                              {pendingKeys.has('p:'+a.workProgram.id)&&<p role="status" className="mt-1.5 text-[13px] text-black/70">Ukladám…</p>}
                               {errors['p:'+a.workProgram.id]&&<p role="alert" className="mt-1.5 text-xs text-red-700">{errors['p:'+a.workProgram.id]}</p>}
                             </div>}
                           </div>}
                           <div data-activity-content className={notPlaying?"opacity-50":""}>
                           <div className="flex items-baseline justify-between gap-3">
-                            <h3 className={(subdued?"text-[15px] font-medium text-black/48":"text-[17px] font-semibold text-black")+" leading-tight tracking-[-.025em]"}>{label}{a.conductor&&!off&&!cancelled?<span className="font-normal text-black/45"> · {a.conductor}</span>:null}</h3>
-                            {time&&<p className={"shrink-0 tabular-nums "+(subdued?"text-[13px] font-normal text-black/38":"text-[15px] font-medium text-black/68")}>{time}</p>}
+                            <h3 className={(subdued?"text-[15px] font-medium text-black/70":"text-[19px] font-semibold text-black")+" leading-tight tracking-[-.025em]"}>{label}{a.conductor&&!off&&!cancelled?<span className="font-normal text-black/68"> · {a.conductor}</span>:null}</h3>
+                            {time&&<p className={"shrink-0 tabular-nums "+(subdued?"text-[13px] font-normal text-black/62":"text-[17px] font-semibold text-black/80")}>{time}</p>}
                           </div>
+                          {pieces&&<p className="mt-1 text-[16px] font-semibold leading-snug text-[#16233a]">{pieces}</p>}
                           {!off&&!cancelled&&(program||notes||staffing||a.venue||!repeatedTitle)&&(
                             <details className="group mt-1">
-                              <summary className="min-h-8 cursor-pointer list-none text-[12px] font-medium text-black/45 [&::-webkit-details-marker]:hidden">
+                              <summary className="flex min-h-12 items-center cursor-pointer list-none text-[14px] font-medium text-black/68 [&::-webkit-details-marker]:hidden">
                                 <span className="group-open:hidden">Program a detaily ›</span>
                                 <span className="hidden group-open:inline">Skryť detaily</span>
                               </summary>
                               <div className="space-y-1.5 pb-1 pt-1 text-[13px] leading-[1.55] text-black/72">
-                                {!repeatedTitle&&<p className="text-black/48">{a.title}</p>}
+                                {!repeatedTitle&&<p className="text-black/70">{a.title}</p>}
                                 {program&&<p>{program}</p>}
-                                {staffing&&<p className="text-black/55">{staffing}</p>}
-                                {a.venue&&<p className="text-[12px] text-black/45">{a.venue}</p>}
-                                {notes&&<p className="text-[12px] text-black/45">{notes}</p>}
+                                {staffing&&<p className="text-black/70">{staffing}</p>}
+                                {a.venue&&<p className="text-[14px] text-black/68">{a.venue}</p>}
+                                {notes&&<p className="text-[14px] text-black/68">{notes}</p>}
                               </div>
                             </details>
                           )}
                           </div>
                           {canChooseParticipation(a)&&<div className="mt-3 border-t border-black/[.06] pt-3">
-                            {a.workProgram&&firstInProgram.get(a.workProgram.id)===a.id&&<p className="mb-1.5 text-[11px] font-medium text-black/55">Len táto služba</p>}
+                            {a.workProgram&&firstInProgram.get(a.workProgram.id)===a.id&&<p className="mb-1.5 text-[13px] font-medium text-black/70">Len táto služba</p>}
                             <ParticipationButtons label={`Účasť služby ${a.date} ${a.startTime??''}`} value={activityValue(a)} pending={pendingKeys.has('a:'+a.id)} onChange={value=>chooseActivity(a,value)}/>
                             <div className="flex items-center gap-3">
-                              {isOverride(a)&&a.workProgram&&<button type="button" disabled={pendingKeys.has('a:'+a.id)} onClick={()=>chooseActivity(a,null)} className="min-h-9 text-xs font-medium text-black/55 underline-offset-2 hover:underline disabled:opacity-50">Výnimka · podľa programu</button>}
-                              {pendingKeys.has('a:'+a.id)&&<p role="status" className="text-[11px] text-black/55">Ukladám…</p>}
+                              {isOverride(a)&&a.workProgram&&<button type="button" disabled={pendingKeys.has('a:'+a.id)} onClick={()=>chooseActivity(a,null)} className="min-h-12 text-[14px] font-medium text-black/70 underline-offset-2 hover:underline disabled:opacity-50">Výnimka · podľa programu</button>}
+                              {pendingKeys.has('a:'+a.id)&&<p role="status" className="text-[13px] text-black/70">Ukladám…</p>}
                             </div>
                             {errors['a:'+a.id]&&<p role="alert" className="mt-1 text-xs text-red-700">{errors['a:'+a.id]}</p>}
                           </div>}

@@ -60,18 +60,18 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
             </div>
             <div className="leading-tight">
               <p className="font-serif text-lg font-semibold text-foreground">{t.appName}</p>
-              <p className="text-xs text-muted-foreground">{t.orchestra}</p>
+              <p className="text-sm text-muted-foreground">{t.orchestra}</p>
             </div>
           </div>
           <div className="relative max-w-md">
             <h2 className="text-balance font-serif text-4xl font-semibold leading-tight text-foreground">
               {t.orchestra}
             </h2>
-            <p className="mt-4 text-pretty text-sm leading-relaxed text-muted-foreground">
+            <p className="mt-4 text-pretty text-base leading-relaxed text-muted-foreground">
               {t.timesheetSubtitle}. {t.seasonSubtitle}.
             </p>
           </div>
-          <p className="relative text-xs text-muted-foreground">Sezóna 2026 / 2027</p>
+          <p className="relative text-sm text-muted-foreground">Sezóna 2026 / 2027</p>
         </aside>
 
         {/* Form panel */}
@@ -91,7 +91,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
               <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
                 {isSignUp ? t.createAccount : t.welcomeBack}
               </h1>
-              <p className="mt-2 text-sm text-muted-foreground">{isSignUp ? t.signUpSubtitle : t.signInSubtitle}</p>
+              <p className="mt-2 text-base text-muted-foreground">{isSignUp ? t.signUpSubtitle : t.signInSubtitle}</p>
             </div>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -136,7 +136,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
               </Button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-muted-foreground">
+            <p className="mt-6 text-center text-base text-muted-foreground">
               {isSignUp ? t.haveAccount + " " : t.noAccount + " "}
               <Link
                 href={isSignUp ? "/sign-in" : "/sign-up"}
