@@ -41,6 +41,17 @@ export type VideoInput = {
 }
 
 export async function addVideo(input: VideoInput) {
+  if (typeof input.title !== "string" || !input.title.trim() || input.title.length > 300) throw new Error("Neplatný názov.")
+  for (const value of [input.conductor, input.venue, input.description]) {
+    if (value != null && (typeof value !== "string" || value.length > 1000)) throw new Error("Neplatný údaj.")
+  }
+  for (const value of [input.url, input.thumbnailUrl]) {
+    if (value != null && value !== "") {
+      let parsed: URL
+      try { parsed = new URL(value) } catch { throw new Error("Neplatná adresa.") }
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("Neplatná adresa.")
+    }
+  }
   await getUserId()
   await db.insert(concertVideo).values({
     title: input.title,

@@ -21,6 +21,9 @@ export type ProfileInput = {
 }
 
 export async function saveProfile(input: ProfileInput) {
+  for (const value of [input.fullName, input.instrument, input.section, input.position, input.phone]) {
+    if (typeof value !== "string" || value.length > 150) throw new Error("Neplatný údaj profilu.")
+  }
   const userId = await getUserId()
   const existing = await db.select({ id: profile.id }).from(profile).where(eq(profile.userId, userId)).limit(1)
 

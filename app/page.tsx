@@ -1,6 +1,11 @@
 import { AppShell } from "@/components/app-shell"
 import { DashboardView } from "@/components/dashboard-view"
 import { seasonData } from "@/lib/season-data-2026-27"
+import { bratislavaNow } from "@/lib/epc/model"
+
+// "Today" must follow Bratislava time and the current day, not the
+// build date or the server timezone (UTC on Vercel).
+export const dynamic = "force-dynamic"
 
 const activities = seasonData.map((a, index) => ({
   id: index + 1,
@@ -12,21 +17,14 @@ const activities = seasonData.map((a, index) => ({
   conductor: a.conductor,
   venue: a.venue,
   program: a.program,
-  notes: a.notes,
+  notes: a.notes ?? null,
 }))
 
 export default async function DashboardPage() {
-  const now = new Date()
-  const localIso = (d: Date) => {
-    const y = d.getFullYear()
-    const m = String(d.getMonth() + 1).padStart(2, "0")
-    const day = String(d.getDate()).padStart(2, "0")
-    return y + "-" + m + "-" + day
-  }
-  const todayStr = localIso(now)
-  const end = new Date(now)
-  end.setDate(end.getDate() + 6)
-  const endStr = localIso(end)
+  const todayStr = bratislavaNow().date
+  const end = new Date(todayStr + "T12:00:00Z")
+  end.setUTCDate(end.getUTCDate() + 6)
+  const endStr = end.toISOString().slice(0, 10)
 
   const weekActivities = activities.filter(a => a.date >= todayStr && a.date <= endStr)
   const upcoming = activities.filter(a => a.date >= todayStr && a.type !== "off").slice(0, 8)

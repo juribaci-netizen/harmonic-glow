@@ -243,6 +243,14 @@ export async function suggestIndividualPreparation(year: number, month: number) 
 }
 
 export async function logHours(input: LogHoursInput) {
+  validateDate(input.date)
+  if (typeof input.title !== "string" || !input.title.trim() || input.title.length > 300) throw new Error("Neplatný názov.")
+  if (typeof input.type !== "string" || !/^[a-z-]{1,30}$/.test(input.type)) throw new Error("Neplatný typ.")
+  if (typeof input.status !== "string" || !/^[a-z-]{1,30}$/.test(input.status)) throw new Error("Neplatný stav.")
+  for (const time of [input.startTime, input.endTime]) {
+    if (time != null && timeMinutes(time) === null) throw new Error("Neplatný čas.")
+  }
+  if (input.notes != null && (typeof input.notes !== "string" || input.notes.length > 2000)) throw new Error("Neplatná poznámka.")
   const userId = await getUserId()
   const hours = clampHours(Number(input.hours))
 
@@ -350,6 +358,8 @@ export async function updateEntryTime(id: number, startTime: string | null, endT
   const userId = await getUserId()
   const start = startTime?.trim() || null
   const end = endTime?.trim() || null
+  if ((start && timeMinutes(start) === null) || (end && timeMinutes(end) === null)) throw new Error("Neplatný čas.")
+  if (start && end && timeMinutes(end)! <= timeMinutes(start)!) throw new Error("Koniec musí byť neskôr ako začiatok.")
   const hours = scheduledHours(start, end)
   await db
     .update(timeEntry)
