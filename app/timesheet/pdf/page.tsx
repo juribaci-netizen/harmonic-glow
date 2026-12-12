@@ -6,6 +6,9 @@ import { getProfile } from '@/app/actions/profile'
 import { bratislavaNow, validateMonth } from '@/lib/epc/model'
 import { notFound, redirect } from 'next/navigation'
 
+// Always read the shared dataset fresh; never prerender at build time.
+export const dynamic = "force-dynamic"
+
 export default async function EpcPdfEditorPage({ searchParams }: { searchParams: Promise<{year?:string;month?:string}> }) {
   const params = await searchParams
   const now = bratislavaNow()

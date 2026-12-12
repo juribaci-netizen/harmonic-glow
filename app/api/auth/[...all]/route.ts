@@ -1,4 +1,8 @@
-import { auth } from "@/lib/auth"
-import { toNextJsHandler } from "better-auth/next-js"
+import { NextResponse } from "next/server"
 
-export const { GET, POST } = toNextJsHandler(auth)
+// No sign-in anymore: auth endpoints are closed so no new accounts
+// can be created against the shared dataset.
+const gone = () => NextResponse.json({ error: "Sign-in is disabled" }, { status: 404 })
+
+export const GET = gone
+export const POST = gone

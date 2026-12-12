@@ -1,36 +1,38 @@
-import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { user } from "@/lib/db/schema"
-import { headers } from "next/headers"
 
-const DEMO_USER = {
+/**
+ * No sign-in (Marek's explicit request, 12 Dec 2026): the app opens
+ * straight in for everyone, e.g. colleagues via the QR code, and every
+ * visitor uses the single shared dataset that already holds Marek's
+ * production records. No other user's data is ever read.
+ *
+ * Risk, accepted by Marek: anyone with the link can view and edit this
+ * shared EPČ dataset, signature included.
+ */
+const SHARED_USER = {
   id: "worktime-demo-user",
   name: "Marek Juráň",
-  email: "marek@worktime.app",
+  email: "juribaci@gmail.com",
   emailVerified: true,
   image: null,
 } as const
 
-/**
- * The shared demo account is only used when WORKTIME_DEMO_MODE=1 is set
- * explicitly (local development / demos). Without it, every visitor must
- * sign in: previously any unauthenticated visitor silently became the
- * demo user and could read and edit that account's EPČ data, signature
- * included, on the public deployment.
- */
-const demoMode = () => process.env.WORKTIME_DEMO_MODE === "1"
+let ensured: Promise<unknown> | null = null
 
 export async function getSessionUser() {
-  const session = await auth.api.getSession({ headers: await headers() })
-  if (session?.user) return session.user
-  if (!demoMode()) return null
-
-  await db.insert(user).values(DEMO_USER).onConflictDoNothing({ target: user.id })
-  return DEMO_USER
+  ensured ??= db
+    .insert(user)
+    .values(SHARED_USER)
+    .onConflictDoNothing({ target: user.id })
+    .catch((error) => {
+      ensured = null
+      throw error
+    })
+  await ensured
+  return SHARED_USER
 }
 
 export async function getUserId() {
-  const current = await getSessionUser()
-  if (!current) throw new Error("Unauthorized")
-  return current.id
+  return SHARED_USER.id
 }
