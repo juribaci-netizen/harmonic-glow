@@ -5,9 +5,6 @@ import { getSessionUser } from '@/lib/session'
 import { getProfile } from '@/app/actions/profile'
 import { bratislavaNow } from '@/lib/epc/model'
 import { redirect } from 'next/navigation'
-
-// Always read the shared dataset fresh; never prerender at build time.
-export const dynamic = "force-dynamic"
 export default async function TimesheetPage() {
   const user=await getSessionUser()
   if(!user)redirect('/sign-in')

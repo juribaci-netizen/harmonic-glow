@@ -4,9 +4,6 @@ import { getActivities } from '@/app/actions/schedule'
 import { getSessionUser } from '@/lib/session'
 import { redirect } from 'next/navigation'
 
-// Always read the shared dataset fresh; never prerender at build time.
-export const dynamic = "force-dynamic"
-
 export default async function SchedulePage() {
   const user = await getSessionUser()
   if (!user) redirect('/sign-in')

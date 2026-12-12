@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation"
+import { AuthForm } from "@/components/auth-form"
 
-// No sign-up anymore: opening the app goes straight in.
 export default function SignUpPage() {
-  redirect("/")
+  return <AuthForm mode="sign-up" />
 }

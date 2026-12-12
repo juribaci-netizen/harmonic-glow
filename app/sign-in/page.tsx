@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation"
+import { AuthForm } from "@/components/auth-form"
 
-// No sign-in anymore: opening the app goes straight in.
 export default function SignInPage() {
-  redirect("/")
+  return <AuthForm mode="sign-in" />
 }
