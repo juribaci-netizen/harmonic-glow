@@ -14,3 +14,9 @@ assert(submissionIssues({...base,entries:[{...entry,hours:'3'}]},2026,8).some(x=
 assert(submissionIssues({...base,entries:[entry,{...entry,id:2}]},2026,8).some(x=>x.includes('prekrývajú')))
 assert.equal(submissionIssues({...base,entries:[{...entry,date:'2200-09-01',status:'auto'}]},2026,8).length,0)
 console.log('Submission validation checks passed')
+// Concert without a published end time counts as 3 h and must not block sending.
+const concert={id:3,date:'2026-09-23',type:'concert',title:'Koncert',hours:'3',status:'auto',notes:null,startTime:'19:30',endTime:null}
+assert.equal(submissionIssues({...base,entries:[concert]},2026,8).length,0)
+assert(submissionIssues({...base,entries:[{...concert,hours:'2'}]},2026,8).some(x=>x.includes('časy')))
+assert(submissionIssues({...base,entries:[concert,{...entry,id:4,date:concert.date,startTime:'20:00',endTime:'21:00'}]},2026,8).some(x=>x.includes('prekrývajú')))
+console.log('Concert without end time checks passed')

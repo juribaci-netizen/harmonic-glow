@@ -58,6 +58,9 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
       .sort((a,b) => a.date.localeCompare(b.date) || (a.startTime ?? "99:99").localeCompare(b.startTime ?? "99:99"))
       .filter(a => {
         if (showPast) return true
+        // Past services of the current month stay visible from the
+        // 1st; only earlier months hide behind the toggle.
+        if (a.date >= todayIso.slice(0,7)+'-01' && a.date < todayIso) return true
         if (a.date > todayIso) return true
         if (a.date < todayIso) return false
         if (!a.startTime) return true
@@ -213,7 +216,7 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
       <div className="pt-4">
         <label className="flex min-h-12 items-center gap-2.5 text-[15px] text-black/60">
           <input type="checkbox" checked={showPast} onChange={event => setShowPast(event.target.checked)} className="h-6 w-6 accent-[#9a6b2f]"/>
-          Zobraziť aj uplynulé služby
+          Zobraziť aj služby pred začiatkom mesiaca
         </label>
         <div className="mb-4 rounded-[20px] border border-black/[.07] bg-[#f6f2ec] px-4 py-3">
           <p role="status" className="text-sm font-medium text-black/75">
@@ -250,6 +253,8 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
                     <span className="mt-1 text-[12px] font-semibold uppercase tracking-[.05em] text-black/62">
                       {d.toLocaleDateString(locale,{month:"short"}).replace(".","")}
                     </span>
+                    {date<todayIso&&<span className="mt-1 text-[11px] font-medium text-black/50">Uplynulá</span>}
+                    {date===todayIso&&<span className="mt-1 text-[11px] font-semibold text-[#8b6f4b]">Dnes</span>}
                   </div>
 
                   <div className="min-w-0 flex-1 divide-y divide-black/[.05]">

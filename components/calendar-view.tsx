@@ -1,9 +1,10 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { ChevronLeft, ChevronRight, MapPin } from "lucide-react"
 import { useI18n } from "@/components/language-provider"
 import { piecesLine } from "@/lib/pieces"
+import { bratislavaNow } from "@/lib/epc/model"
 
 type Activity = {
   id: number
@@ -36,9 +37,16 @@ const serviceCode = (activity:Activity) => {
 export function CalendarView({ activities }: { activities: Activity[] }) {
   const { t, lang, setLang } = useI18n()
   const locale = lang === "sk" ? "sk-SK" : lang === "de" ? "de-DE" : "en-GB"
-  const today = new Date()
+  // "Today" is Bratislava time even when the phone travels, and it
+  // rolls over at midnight without a reload.
+  const [todayIso, setTodayIso] = useState(() => bratislavaNow().date)
+  useEffect(() => {
+    const timer = window.setInterval(() => setTodayIso(bratislavaNow().date), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  const today = new Date(todayIso + "T12:00:00")
   const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1))
-  const [selected, setSelected] = useState(localIso(today))
+  const [selected, setSelected] = useState(todayIso)
   const year = cursor.getFullYear()
   const month = cursor.getMonth()
 
@@ -128,7 +136,7 @@ export function CalendarView({ activities }: { activities: Activity[] }) {
           const iso = localIso(date)
           const items = byDate.get(iso) ?? []
           const active = iso === selected
-          const isToday = iso === localIso(today)
+          const isToday = iso === todayIso
           const markerItems = items.filter(item => item.type !== "off" && item.type !== "ip")
           return <button key={iso} type="button" aria-label={date.toLocaleDateString(locale,{weekday:"long",day:"numeric",month:"long",year:"numeric"})} aria-pressed={active} aria-current={isToday?"date":undefined} onClick={()=>setSelected(iso)} className="flex h-[76px] flex-col items-center justify-center rounded-[16px] transition-colors hover:bg-[#f2e8d9] focus-visible:outline-2 focus-visible:outline-[#76532d]">
             <span className={"flex h-11 w-11 items-center justify-center rounded-full text-[18px] font-medium "+(active?"bg-[#78552f] text-white shadow-sm":(outsideMonth?"text-[#7c7062] ":"")+(isToday?"ring-2 ring-[#aa8454]":""))}>{day}</span>
