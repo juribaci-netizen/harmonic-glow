@@ -49,7 +49,8 @@ function scheduledHours(startTime: string | null, endTime: string | null) {
   const [sh, sm] = startTime.split(":").map(Number)
   const [eh, em] = endTime.split(":").map(Number)
   const minutes = (eh * 60 + em) - (sh * 60 + sm)
-  return Math.max(0, minutes / 60)
+  // Whole hours only, matching countedHours/plannedHours.
+  return minutes<=0?0:Math.max(1,Math.round(minutes/60))
 }
 
 export async function autoFillMonthFromWorkPlan(year: number, month: number) {

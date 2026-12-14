@@ -5,13 +5,14 @@ import type { Entry } from '../lib/epc/model'
 const prefs={...DEFAULT_PREPARATION_PREFERENCES,weekdayStart:540,weekendStart:600}
 const row:Entry={id:1,date:'2020-05-04',type:'individual',title:'IP',hours:'38',status:'manual',notes:null,startTime:'09:00',endTime:'11:00'}
 const suggestions=preparationRepairs([row],2020,4,prefs)
-// At 38 h a whole 4-hour stack would exceed the 40 h target, so no repair.
-assert.equal(suggestions.some(p=>p.weekStart==='2020-05-04'),false)
+// At 38 h a whole 4-hour block lands the week on 42 h — that is
+// preferred over a 1-hour block or odd minutes, so it is offered.
+assert.equal(suggestions.find(p=>p.weekStart==='2020-05-04')?.hours,4)
 // Below target, a stack that stays within 40 h is offered (35+4=39, 36+4=40).
 assert.equal(preparationRepairs([{...row,hours:'35'}],2020,4,prefs).find(p=>p.weekStart==='2020-05-04')?.hours,4)
 assert.equal(preparationRepairs([{...row,hours:'36'}],2020,4,prefs).find(p=>p.weekStart==='2020-05-04')?.hours,4)
-// 36.5+4 would exceed 40 h, so no repair even though below target.
-assert.equal(preparationRepairs([{...row,hours:'36.5'}],2020,4,prefs).some(p=>p.weekStart==='2020-05-04'),false)
+// 36.5 counts as 37 whole hours; a 4-hour block (41 h) is offered.
+assert.equal(preparationRepairs([{...row,hours:'36.5'}],2020,4,prefs).find(p=>p.weekStart==='2020-05-04')?.hours,4)
 const bigShortfall=preparationRepairs([{...row,hours:'30'}],2020,4,prefs).find(p=>p.weekStart==='2020-05-04')!
 assert.equal(bigShortfall.hours,4)
 assert.equal(bigShortfall.endTime>bigShortfall.startTime,true)

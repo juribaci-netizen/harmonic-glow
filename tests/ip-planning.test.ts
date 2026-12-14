@@ -41,19 +41,20 @@ assert.equal(planWeekIp(dates,[]).length,10)
 const frozen=dates.slice(0,5).map((date,i)=>({...manual,id:i+100,date,hours:'6',startTime:'08:00',endTime:'14:00'}))
 const snapshot=JSON.stringify(frozen)
 const weekendPlan=planWeekIp(dates,frozen)
-assert.equal(sum(weekendPlan),10) // 2 weekend stacks + 2 h top-up = week pushed to 40
+assert.equal(sum(weekendPlan),12) // 30 h counted + three 4 h blocks on the free weekend = 42 h, no partial top-up
 assert.ok(weekendPlan.every(e=>dates.slice(5).includes(e.date)))
 assert.equal(JSON.stringify(frozen),snapshot)
 assert.equal(sum(planWeekIp(dates,[{...manual,hours:'36'}])),4)
-assert.equal(sum(planWeekIp(dates,[{...manual,hours:'36.5'}])),3.5)
-assert.equal(sum(planWeekIp(dates,[{...manual,hours:'38'}])),2)
-assert.equal(sum(planWeekIp(dates,[{...manual,hours:'38.5'}])),1.5)
-assert.equal(sum(planWeekIp(dates,[{...manual,hours:'39'}])),1)
+assert.equal(sum(planWeekIp(dates,[{...manual,hours:'36.5'}])),4) // 36.5 counts 37 whole hours, one 4 h block = 41
+assert.equal(sum(planWeekIp(dates,[{...manual,hours:'38'}])),4) // never a 2 h/1 h block: 38+4=42
+assert.equal(sum(planWeekIp(dates,[{...manual,hours:'38.5'}])),4)
+assert.equal(sum(planWeekIp(dates,[{...manual,hours:'39'}])),4) // žiadne jednohodinové: 39+4=43
 const closed=dates.map((date,i)=>({...service,id:i+50,date,startTime:null,endTime:null,status:'unconfirmed',hours:'0'}))
 assert.deepEqual(planWeekIp(dates,closed),[])
 for(const rows of [[],daily,frozen,[morning,afternoon],[morning,evening]]){
  const plan=planWeekIp(dates,rows)
- assert.ok(countedHours(rows)+sum(plan)<=40)
+ assert.ok(countedHours(rows)+sum(plan)<44)
+ assert.ok(plan.every(e=>Number(e.hours)===4&&e.startTime.endsWith(':00')&&e.endTime.endsWith(':00')))
  for(const date of dates){
   const day=plan.filter(e=>e.date===date)
   assert.ok(day.length<=2)
@@ -66,8 +67,8 @@ const twoShort=[{...morning,endTime:'11:00',hours:'2'},{...evening,hours:'2'}]
 const protectedDays=dates.slice(1,6).map((date,i)=>({...manual,id:200+i,date,hours:'6'}))
 const protectedSunday={...manual,id:300,date:dates[6],status:'removed',hours:'0',startTime:null,endTime:null}
 const serviceTopUp=planWeekIp(dates,[...twoShort,...protectedDays,protectedSunday])
-assert.equal(sum(serviceTopUp),6) // stack + top-up push the week to 40
-assert.equal(serviceTopUp.length,2)
+assert.equal(sum(serviceTopUp),4) // only one clean 4 h block fits Monday; no partial top-up
+assert.equal(serviceTopUp.length,1)
 assert.equal(serviceTopUp[0].date,dates[0])
 const distributed=planWeekIp(dates,[])
 for(const date of dates)assert.ok(distributed.some(e=>e.date===date),'Every available day gets a first block before second blocks')
@@ -91,7 +92,7 @@ const busyServices:Entry[]=[
 const busyPlan=planWeekIp(busyWeek,busyServices)
 assert.ok(busyPlan.some(e=>e.date===busyWeek[0]))
 assert.ok(busyPlan.some(e=>e.date===busyWeek[1]))
-assert.equal(countedHours(busyServices)+sum(busyPlan),40)
+assert.equal(countedHours(busyServices)+sum(busyPlan),41) // 21 h services + five 4 h blocks
 const unconfirmedManual={...service,type:'manual-service',status:'unconfirmed',startTime:null,endTime:null,hours:'0',activityId:null}
 assert.deepEqual(planWeekIp(dates,[unconfirmedManual]),planWeekIp(dates,[]))
 const personal={weekdayStart:540,weekendStart:600,preferredEnd:1260,latestEnd:1320,roundBlocks:true}
@@ -109,21 +110,44 @@ const lateBlocker={...service,id:800,date:dates[0],status:'unconfirmed',startTim
 const latePlan=planWeekIp(dates,[...protectedOtherDays,...dates.slice(1).map((date,i)=>({...manual,id:900+i,date,status:'removed',hours:'0',startTime:null,endTime:null})),lateBlocker],personal)
 assert.equal(sum(latePlan),0)
 assert.ok(planWeekIp(dates,[],{...personal,preferredEnd:1200}).every(e=>e.endTime<='20:00'))
-// Blocks are whole 4-hour stacks plus at most one final top-up that
-// closes the remainder, so the week lands on exactly 40 h.
+// Blocks are only whole 4-hour stacks on clean whole-hour starts;
+// the week lands on 40 h or above it (42/44), never on odd minutes.
 for(const rows of [[],daily,frozen,[service],[morning,afternoon],[{...manual,hours:'35'}],[{...manual,hours:'34.5'}]]){
  const plan=planWeekIp(dates,rows)
- assert.ok(plan.filter(e=>Number(e.hours)!==4).length<=1)
+ assert.ok(plan.every(e=>Number(e.hours)===4))
  assert.ok(plan.every(e=>Math.abs(Number(e.hours)*60-(timeMinutes(e.endTime)!-timeMinutes(e.startTime)!))<1))
- assert.ok(countedHours(rows)+sum(plan)<=40)
- assert.ok(40-(countedHours(rows)+sum(plan))<4||plan.length===0||rows.length>0)
+ assert.ok(countedHours(rows)+sum(plan)>=40)
+ assert.ok(countedHours(rows)+sum(plan)<44)
 }
-assert.equal(sum(planWeekIp(dates,[{...manual,hours:'34.5'}])),5.5)
-assert.equal(sum(planWeekIp(dates,[{...manual,hours:'35'}])),5)
+assert.equal(sum(planWeekIp(dates,[{...manual,hours:'34.5'}])),8) // 35 counted + two 4 h blocks = 43
+assert.equal(sum(planWeekIp(dates,[{...manual,hours:'35'}])),8)
 // Realistic week: Mon-Thu rehearsals 09-13, Fri concert 19-21.
 const realWeek:Entry[]=[...dates.slice(0,4).map((date,i)=>({...service,id:2000+i,date})),{...service,id:2010,date:dates[4],type:'concert',title:'Koncert',startTime:'19:00',endTime:'21:00',hours:'2'}]
 const realPlan=planWeekIp(dates,realWeek)
 assert.deepEqual(realPlan.map(e=>[e.date,e.startTime,e.endTime]),[
- [dates[0],'14:00','18:00'],[dates[1],'14:00','18:00'],[dates[2],'14:00','18:00'],[dates[3],'14:00','18:00'],[dates[4],'08:00','12:00'],[dates[5],'08:00','10:00']])
-assert.equal(countedHours(realWeek)+sum(realPlan),40)
-console.log('PASS: reference blocks, second daily blocks, weekend top-up, 4-hour stacks plus final top-up pushing every week to 40 h, manual preservation, blocked days, cross-month weeks, no overlaps and repeatable planning')
+ [dates[0],'14:00','18:00'],[dates[1],'14:00','18:00'],[dates[2],'14:00','18:00'],[dates[4],'08:00','12:00'],[dates[5],'08:00','12:00'],[dates[6],'08:00','12:00']])
+assert.equal(countedHours(realWeek)+sum(realPlan),42) // free weekend days fill the hours, no 2 h top-up
+// Regression, week 14–20 Dec 2026: the 07:40–12:23 train (4 h 43 min)
+// used to leave a 2 h 17 min remainder and a block ending 10:17.
+// Now services count in whole hours (train 5 h, 30 min sound check
+// 1 h = 30 h) and three clean 4 h blocks, free Monday first, land
+// the week on 42 h.
+const decWeek=['2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-19','2026-12-20']
+const decServices:Entry[]=[
+ {...service,id:3001,date:decWeek[1]},
+ {...service,id:3002,date:decWeek[2]},
+ {...service,id:3003,date:decWeek[3],type:'other',title:'Cesta vlakom Bratislava – Praha',startTime:'07:40',endTime:'12:23',hours:'4.72'},
+ {...service,id:3004,date:decWeek[3],startTime:'14:00',endTime:'18:00'},
+ {...service,id:3005,date:decWeek[4],type:'dress',startTime:'10:00',endTime:'13:00',hours:'3'},
+ {...service,id:3006,date:decWeek[4],type:'concert',startTime:'19:30',endTime:null,hours:'3'},
+ {...service,id:3007,date:decWeek[5],type:'concert',startTime:'14:30',endTime:null,hours:'3'},
+ {...service,id:3008,date:decWeek[6],startTime:'17:00',endTime:'18:00',hours:'1'},
+ {...service,id:3009,date:decWeek[6],type:'concert',startTime:'19:00',endTime:null,hours:'3'},
+]
+assert.equal(countedHours(decServices),30)
+const decPlan=planWeekIp(decWeek,decServices)
+assert.deepEqual(decPlan.map(e=>[e.date,e.startTime,e.endTime]),[
+ [decWeek[0],'08:00','12:00'],[decWeek[1],'14:00','18:00'],[decWeek[5],'08:00','12:00']])
+assert.equal(countedHours(decServices)+sum(decPlan),42)
+assert.ok(decPlan.every(e=>Number(e.hours)===4&&!e.endTime.endsWith(':17')))
+console.log('PASS: clean 4-hour blocks only, whole-hour counting, free days fill the hours, no 1-hour blocks or odd minutes like 10:17, manual preservation, blocked days, cross-month weeks, no overlaps and repeatable planning')

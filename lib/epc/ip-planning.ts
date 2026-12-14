@@ -32,20 +32,25 @@ function freeWindows(date:string,entries:Entry[],preferences:PreparationPreferen
   for(const [a,b] of blockedTimes(date,entries))free=free.flatMap(([s,e])=>b<=s||a>=e?[[s,e] as Interval]:[...(a>s?[[s,a] as Interval]:[]),...(b<e?[[b,e] as Interval]:[])])
   return free
 }
+// EPČ counts in whole hours: a service like the 07:40–12:23 train
+// (4 h 43 min) counts as 5 h, a 30-minute sound check as 1 h. This
+// keeps every total clean and preparation in pure 4-hour blocks —
+// never odd minutes like a block ending 10:17.
+export const wholeHours = (hours:number) => !Number.isFinite(hours)||hours<=0?0:Math.max(1,Math.round(hours))
 export function countedHours(entries:Entry[]) {
   return entries.filter(e=>!['removed','suggested','unconfirmed'].includes(e.status)&&(isIp(e)||isService(e)))
-    .reduce((sum,e)=>sum+(Number.isFinite(Number(e.hours))?Math.max(0,Number(e.hours)):0),0)
+    .reduce((sum,e)=>sum+wholeHours(Number(e.hours)),0)
 }
 export const IP_BLOCK_MINUTES = 240
 export function planWeekIp(dates:string[],entries:Entry[],preferences:PreparationPreferences=DEFAULT_PREPARATION_PREFERENCES) {
   const active=entries.filter(e=>dates.includes(e.date)&&!['removed','suggested','unconfirmed'].includes(e.status)&&(isIp(e)||isService(e))&&!(isIp(e)&&e.status==='auto'))
-  // Push every week to 40 h: individual preparation is planned in
-  // whole 4-hour stacks (morning column / evening column), weekends
-  // included, and one final top-up block closes a remainder under
-  // 4 hours so the week lands on exactly 40. Only physical
-  // impossibility (no free window, manual protection) leaves a week
-  // below 40, and then it simply sends as-is, without any flag.
-  let remaining=Math.max(0,WEEKLY_TARGET_MINUTES-Math.round(countedHours(active)*60))
+  // Individual preparation is planned only in clean 4-hour blocks
+  // (morning column / evening column) — never 1-hour blocks and never
+  // partial top-ups with odd minutes. Free days (voľno) are used
+  // first to fill the hours. The block count rounds up, so a week
+  // may land above 40 (42/44 h) rather than break a block; only
+  // physical impossibility leaves it below.
+  let remaining=Math.ceil(Math.max(0,WEEKLY_TARGET_MINUTES-countedHours(active)*60)/IP_BLOCK_MINUTES)*IP_BLOCK_MINUTES
   const planned:{date:string;startTime:string;endTime:string;hours:string}[]=[]
   const addBlock=(date:string,late=false,duration=IP_BLOCK_MINUTES)=>{
     if(remaining<duration)return
@@ -72,7 +77,7 @@ export function planWeekIp(dates:string[],entries:Entry[],preferences:Preparatio
     // Natural stacks first: 08–12 in the morning column, 14–18 in the
     // evening column (shifted by the start preference); other starts are
     // only used when a full 4 hours fits nowhere else.
-    const starts=[...new Set([...preferred,...windows.map(([a])=>Math.ceil(a/30)*30),...existing.map(ip=>timeMinutes(ip.endTime)!+30)])]
+    const starts=[...new Set([...preferred,...windows.map(([a])=>Math.ceil(a/60)*60),...existing.map(ip=>Math.ceil((timeMinutes(ip.endTime)!+30)/60)*60)])]
     const start=starts.find(start=>{
       const window=windows.find(([a,b])=>start>=a&&start+duration<=b)
       if(!window)return false
@@ -84,31 +89,20 @@ export function planWeekIp(dates:string[],entries:Entry[],preferences:Preparatio
     remaining-=duration
     return true
   }
+  const isFreeDay=(date:string)=>!active.some(e=>e.date===date&&isService(e))
   const byDailyLoad=()=>[...dates].sort((a,b)=>{
     const load=(date:string)=>countedHours(active.filter(e=>e.date===date))+planned.filter(e=>e.date===date).reduce((sum,e)=>sum+Number(e.hours),0)
-    return load(a)-load(b)||a.localeCompare(b)
+    // Voľno first: free days fill the missing hours before service days.
+    return Number(isFreeDay(b))-Number(isFreeDay(a))||load(a)-load(b)||a.localeCompare(b)
   })
-  // First stack on every available day, in date order, before any day
-  // gets a second stack.
-  for(const date of dates)addBlock(date)
-  // Second stacks go to the least loaded days first.
+  // First stack on every available day, free days first, before any
+  // day gets a second stack.
+  for(const date of byDailyLoad())addBlock(date)
+  // Second stacks go to free days and the least loaded days first.
   for(const date of byDailyLoad())addBlock(date)
   // Only if a stack fits nowhere in normal hours may it use the later
   // end preference; it is still exactly 4 hours.
   if(preferences.latestEnd>preferences.preferredEnd)
     for(const date of byDailyLoad())addBlock(date,true)
-  // Final top-up: close whatever remainder is left (weekend first,
-  // then least loaded days) so the week reaches exactly 40 h.
-  const weekendFirst=[...dates].sort((a,b)=>{
-    const wk=(d:string)=>[0,6].includes(new Date(d+'T12:00:00').getDay())?0:1
-    return wk(a)-wk(b)||byDailyLoad().indexOf(a)-byDailyLoad().indexOf(b)
-  })
-  while(remaining>=30){
-    const duration=Math.min(remaining,IP_BLOCK_MINUTES)
-    let placed=weekendFirst.some(date=>addBlock(date,false,duration))
-    if(!placed&&preferences.latestEnd>preferences.preferredEnd)
-      placed=weekendFirst.some(date=>addBlock(date,true,duration))
-    if(!placed)break
-  }
   return planned.sort((a,b)=>a.date.localeCompare(b.date)||a.startTime.localeCompare(b.startTime))
 }

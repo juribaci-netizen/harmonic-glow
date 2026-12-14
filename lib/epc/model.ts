@@ -80,7 +80,7 @@ export function assignedSlots(entries:Entry[], kind:'service'|'ip'):[Entry|undef
   return result
 }
 export function automaticRange(entry:Entry, dayEntries:Entry[]) {
-  const duration=Math.round(Number(entry.hours)*60)
+  const duration=(Number(entry.hours)<=0?0:Math.max(1,Math.round(Number(entry.hours))))*60
   if(!duration || duration<0)return ''
   const work=dayEntries.filter(e=>isService(e)&&e.status!=='removed'&&e.status!=='suggested')
   const starts=work.map(e=>timeMinutes(e.startTime)).filter((x):x is number=>x!==null)
@@ -89,6 +89,9 @@ export function automaticRange(entry:Entry, dayEntries:Entry[]) {
   if(starts.length&&Math.min(...starts)>=840) start=Math.max(480,Math.min(...starts)-duration-60)
   else if(ends.length) start=Math.max(840,Math.max(...ends)+60)
   if(start+duration>1320) start=Math.max(480,1320-duration)
+  // Clean whole-hour starts only — never e.g. 13:23 after a train.
+  start=Math.ceil(start/60)*60
+  if(start+duration>1440) start=Math.max(480,Math.floor((1440-duration)/60)*60)
   const hh=(m:number)=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
   return start+duration<=1440?`${hh(start)}-${hh(start+duration)}`:''
 }
