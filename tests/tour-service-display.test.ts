@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { isTourService, plannedHours, serviceDisplayTitle, workProgramDisplayTitle } from '../lib/work-plan'
+import { displayActivity, isTourService, plannedHours, serviceDisplayTitle, workProgramDisplayTitle } from '../lib/work-plan'
 import { seasonData } from '../lib/season-data-2026-27'
 
 const train = seasonData.find(activity => activity.title === 'Cesta vlakom Bratislava – Praha')
@@ -10,6 +10,15 @@ assert.equal(serviceDisplayTitle(train), 'Zájazd')
 assert.equal(train.startTime, '07:40')
 assert.equal(train.endTime, '12:23')
 assert.equal(plannedHours(train.startTime, train.endTime), 5)
+assert.deepEqual(displayActivity(train), {
+  ...train,
+  title: 'Zájazd',
+  conductor: null,
+  venue: null,
+  program: null,
+  notes: null,
+})
+assert.equal(train.title, 'Cesta vlakom Bratislava – Praha')
 
 for (const title of [
   'Odjazd do Prahy / zvuková skúška',

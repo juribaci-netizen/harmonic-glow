@@ -23,6 +23,19 @@ export function serviceDisplayTitle(activity: {title:string;type?:string}) {
   return isTourService(activity) ? TOUR_SERVICE_LABEL : activity.title
 }
 
+export function displayActivity<T extends {
+  title:string
+  type?:string
+  conductor?:string|null
+  venue?:string|null
+  program?:string|null
+  notes?:string|null
+}>(activity:T):T {
+  return isTourService(activity)
+    ? {...activity,title:TOUR_SERVICE_LABEL,conductor:null,venue:null,program:null,notes:null}
+    : activity
+}
+
 export function workProgramDisplayTitle(title: string, activity: {title:string;type?:string}) {
   return isTourService(activity)
     && (title===activity.title || /zájazd|turné|praha|prahe|viedeň|vienna/i.test(title))

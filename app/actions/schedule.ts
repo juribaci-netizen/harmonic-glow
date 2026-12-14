@@ -4,6 +4,7 @@ import { seasonData } from "@/lib/season-data-2026-27"
 import { getUserId } from '@/lib/session'
 import { readParticipationState, writeParticipation, writeProgramParticipation, writeBulkParticipation, ParticipationConflictError } from '@/lib/schedule-participation'
 import { programByActivity } from '@/lib/work-programs'
+import { displayActivity, workProgramDisplayTitle } from '@/lib/work-plan'
 import { revalidatePath } from 'next/cache'
 
 /**
@@ -13,21 +14,25 @@ import { revalidatePath } from 'next/cache'
  */
 export async function getActivities() {
   const participation = await readParticipationState(await getUserId())
-  return seasonData.map((a, index) => ({
-    id: index + 1,
-    playing: participation.activities.get(index+1)??null,
-    participationOverride:participation.overrides.has(index+1),
-    workProgram:programByActivity.has(index+1)?{...programByActivity.get(index+1)!,playing:participation.programs.get(programByActivity.get(index+1)!.id)??null}:null,
-    date: a.date,
-    type: a.type,
-    startTime: a.startTime,
-    endTime: a.endTime,
-    title: a.title,
-    conductor: a.conductor,
-    venue: a.venue,
-    program: a.program,
-    notes: a.notes ?? null,
-  }))
+  return seasonData.map((activity, index) => {
+    const a = displayActivity(activity)
+    const program = programByActivity.get(index+1)
+    return {
+      id: index + 1,
+      playing: participation.activities.get(index+1)??null,
+      participationOverride:participation.overrides.has(index+1),
+      workProgram:program?{...program,title:workProgramDisplayTitle(program.title,activity),playing:participation.programs.get(program.id)??null}:null,
+      date: a.date,
+      type: a.type,
+      startTime: a.startTime,
+      endTime: a.endTime,
+      title: a.title,
+      conductor: a.conductor,
+      venue: a.venue,
+      program: a.program,
+      notes: a.notes ?? null,
+    }
+  })
 }
 
 export async function setActivityParticipation(activityId: number, playing: boolean|null) {
