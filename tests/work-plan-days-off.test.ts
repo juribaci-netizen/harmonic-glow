@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict'
-import { isWorkPlanDayOff } from '../lib/work-plan-days-off'
+import { isWorkPlanDayOff, WORK_PLAN_DAYS_OFF } from '../lib/work-plan-days-off'
+import { seasonData } from '../lib/season-data-2026-27'
+import { canChooseParticipation } from '../lib/work-plan'
+// The compact client list must mirror the season data exactly.
+const expected = new Set(seasonData.filter(a => a.type === 'off').map(a => a.date))
+for (const activity of seasonData) if (canChooseParticipation(activity)) expected.delete(activity.date)
+assert.deepEqual([...WORK_PLAN_DAYS_OFF].sort(), [...expected].sort())
 import { dayValues,visible,type Entry } from '../lib/epc/model'
 assert.equal(isWorkPlanDayOff('2026-09-13'),true)
 assert.equal(isWorkPlanDayOff('2026-09-14'),false)

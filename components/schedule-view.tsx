@@ -169,27 +169,32 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
   const isProgramPlaceholder = (program: string) =>
     /^(Program koncertu|Pokračovanie|Dodatočne|Koncert bude|Koncert v spolupráci|Koncert v rámci|Koncert v Prahe|Koncert k Roku|Vianočné koncerty|Príprava programu|Pracovný plán)/i.test(program)
 
-  const resolvedProgram = (a: Activity) => {
-    const own = cleanProgram(a)
-    if (own && !isProgramPlaceholder(own)) return own
-
-    const candidates = activities
-      .filter(candidate => candidate.id !== a.id)
-      .map(candidate => ({ activity: candidate, program: cleanProgram(candidate) }))
-      .filter(candidate => candidate.program && !isProgramPlaceholder(candidate.program))
-      .filter(candidate => {
-        if (a.conductor) return candidate.activity.conductor === a.conductor
-        return a.type === "recording" && candidate.activity.type === "recording"
-      })
-      .map(candidate => ({
-        ...candidate,
-        distance: Math.abs(new Date(candidate.activity.date).getTime() - new Date(a.date).getTime()),
-      }))
-      .filter(candidate => candidate.distance <= 14 * 24 * 60 * 60 * 1000)
-      .sort((left,right) => left.distance - right.distance)
-
-    return candidates[0]?.program ?? null
-  }
+  // Resolved once per dataset instead of an O(n) scan per rendered
+  // row on every minute tick / optimistic tap.
+  const resolvedPrograms = useMemo(() => {
+    const cleaned = activities.map(activity => ({ activity, program: cleanProgram(activity) }))
+    const usable = cleaned.filter(c => c.program && !isProgramPlaceholder(c.program))
+    const map = new Map<number, string | null>()
+    for (const a of activities) {
+      const own = cleanProgram(a)
+      if (own && !isProgramPlaceholder(own)) { map.set(a.id, own); continue }
+      let best: string | null = null, bestDistance = Infinity
+      for (const candidate of usable) {
+        if (candidate.activity.id === a.id) continue
+        if (a.conductor ? candidate.activity.conductor !== a.conductor
+                        : !(a.type === "recording" && candidate.activity.type === "recording")) continue
+        const distance = Math.abs(new Date(candidate.activity.date).getTime() - new Date(a.date).getTime())
+        if (distance <= 14 * 24 * 60 * 60 * 1000 && distance < bestDistance) {
+          bestDistance = distance; best = candidate.program
+        }
+      }
+      map.set(a.id, best)
+    }
+    return map
+    // cleanProgram/isProgramPlaceholder are pure helpers over the row.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activities])
+  const resolvedProgram = (a: Activity) => resolvedPrograms.get(a.id) ?? null
 
   const cleanNotes = (a: Activity) =>
     a.notes?.replace(/Obsadenie(?:\s+sláčikov)?\s+[^.]+\.?/i, "").replace(/\s+/g, " ").trim() || null

@@ -1,14 +1,10 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Fraunces, Geist, Geist_Mono } from 'next/font/google'
 import Script from 'next/script'
 import { LanguageProvider } from '@/components/language-provider'
 import './globals.css'
 
-const geistSans = Geist({ subsets: ['latin'], variable: '--font-geist-sans' })
-const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' })
-const fraunces = Fraunces({ subsets: ['latin'], variable: '--font-fraunces' })
-
+// System font stacks only (see globals.css): no webfont downloads.
 export const metadata: Metadata = {
   title: 'Worktime',
   description: 'Worktime — Slovak Philharmonic work-hour management.',
@@ -35,6 +31,7 @@ const fitEpcNamesScript = `
   let frame = 0;
 
   const fitNames = () => {
+    if (!document.querySelector(selector)) return;
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       document.querySelectorAll(selector).forEach((element) => {
@@ -65,7 +62,7 @@ const fitEpcNamesScript = `
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="sk" className={`bg-background ${geistSans.variable} ${geistMono.variable} ${fraunces.variable}`}>
+    <html lang="sk" className="bg-background">
       <body className="antialiased font-sans">
         <LanguageProvider>{children}</LanguageProvider>
         <Script id="fit-epc-employee-names" strategy="afterInteractive">{fitEpcNamesScript}</Script>

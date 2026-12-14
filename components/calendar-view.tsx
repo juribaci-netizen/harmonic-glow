@@ -52,7 +52,10 @@ export function CalendarView({ activities }: { activities: Activity[] }) {
 
   const byDate = useMemo(() => {
     const map = new Map<string, Activity[]>()
-    activities.forEach(activity => map.set(activity.date, [...(map.get(activity.date) ?? []), activity]))
+    for (const activity of activities) {
+      const list = map.get(activity.date)
+      if (list) list.push(activity); else map.set(activity.date, [activity])
+    }
     return map
   }, [activities])
 
@@ -76,26 +79,31 @@ export function CalendarView({ activities }: { activities: Activity[] }) {
   const isProgramPlaceholder = (program:string) =>
     /^(Pokračovanie|Program koncertu|Dodatočne|Koncert bude|Koncert v spolupráci|Koncert v rámci|Príprava programu|Pracovný plán)/i.test(program.trim())
 
-  const resolvedProgram = (activity:Activity) => {
-    const own = activity.program?.trim()
-    if (own && !isProgramPlaceholder(own)) return own
-
-    const candidates = activities
-      .filter(candidate => candidate.id !== activity.id)
-      .filter(candidate => candidate.program?.trim() && !isProgramPlaceholder(candidate.program!))
-      .filter(candidate => {
-        if (activity.conductor) return candidate.conductor === activity.conductor
-        return candidate.type === activity.type
-      })
-      .map(candidate => ({
-        candidate,
-        distance: Math.abs(new Date(candidate.date).getTime() - new Date(activity.date).getTime())
-      }))
-      .filter(item => item.distance <= 14*24*60*60*1000)
-      .sort((a,b)=>a.distance-b.distance)
-
-    return candidates[0]?.candidate.program?.trim() ?? null
-  }
+  // Only the selected day needs resolved programs; compute them
+  // once per selection instead of scanning the season per row.
+  const resolvedPrograms = useMemo(() => {
+    const map = new Map<number, string | null>()
+    for (const activity of selectedActivities) {
+      const own = activity.program?.trim()
+      if (own && !isProgramPlaceholder(own)) { map.set(activity.id, own); continue }
+      let best: string | null = null, bestDistance = Infinity
+      for (const candidate of activities) {
+        if (candidate.id === activity.id) continue
+        const program = candidate.program?.trim()
+        if (!program || isProgramPlaceholder(program)) continue
+        if (activity.conductor ? candidate.conductor !== activity.conductor
+                                : candidate.type !== activity.type) continue
+        const distance = Math.abs(new Date(candidate.date).getTime() - new Date(activity.date).getTime())
+        if (distance <= 14*24*60*60*1000 && distance < bestDistance) {
+          bestDistance = distance; best = program
+        }
+      }
+      map.set(activity.id, best)
+    }
+    return map
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activities, selected])
+  const resolvedProgram = (activity:Activity) => resolvedPrograms.get(activity.id) ?? null
 
   const moveMonth = (offset:number) => {
     const next = new Date(year, month + offset, 1)
