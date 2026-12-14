@@ -11,7 +11,7 @@ import { revalidatePath } from "next/cache"
 import { WEEKLY_TARGET_HOURS, assignedSlots, slotNote, validateDate, timeMinutes, validateMonth, type Slot } from "@/lib/epc/model"
 import { planWeekIp, countedHours, blockedTimes, overlaps, IP_START, IP_END } from '@/lib/epc/ip-planning'
 import { seasonData } from "@/lib/season-data-2026-27"
-import { canChooseParticipation } from '@/lib/work-plan'
+import { canChooseParticipation, serviceDisplayTitle } from '@/lib/work-plan'
 import { ensureParticipationStore,readParticipationState,applyParticipation,setParticipationOverride,ParticipationConflictError } from '@/lib/schedule-participation'
 
 export type LogHoursInput = {
@@ -146,7 +146,10 @@ export async function getMonthEntries(year: number, month: number) {
   const end = `${year}-${String(month + 1).padStart(2, "0")}-${String(endDate).padStart(2, "0")}`
   const rows=await db.select().from(timeEntry).where(and(eq(timeEntry.userId,userId),gte(timeEntry.date,start),lte(timeEntry.date,end))).orderBy(desc(timeEntry.date))
   const state=await readParticipationState(userId)
+  // Display-only: a tour service is just “Zájazd” in the EPČ report.
+  // Stored title/times/hours remain untouched for calculations.
   return applyParticipation(rows,state.activities,state.overrides)
+    .map(entry=>({...entry,title:serviceDisplayTitle(entry)}))
 }
 
 /**

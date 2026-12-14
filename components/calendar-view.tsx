@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, MapPin } from "lucide-react"
 import { useI18n } from "@/components/language-provider"
 import { piecesLine } from "@/lib/pieces"
 import { bratislavaNow } from "@/lib/epc/model"
+import { isTourService, TOUR_SERVICE_LABEL } from "@/lib/work-plan"
 
 type Activity = {
   id: number
@@ -26,10 +27,9 @@ const languageOptions = [
 ] as const
 
 const serviceCode = (activity:Activity) => {
-  const text = `${activity.title} ${activity.venue ?? ""}`
   if (activity.type === "off" || activity.type === "ip") return null
-  if (/konkurz/i.test(text)) return "A"
-  if (/zájazd|turné|odjazd|cesta|praha|žofín|hostivař/i.test(text)) return "Z"
+  if (/konkurz/i.test(activity.title)) return "A"
+  if (isTourService(activity)) return "Z"
   if (activity.type === "concert") return "K"
   return "S"
 }
@@ -163,16 +163,17 @@ export function CalendarView({ activities }: { activities: Activity[] }) {
             <div className="divide-y divide-[#e5dacb]">
               {selectedActivities.map(activity=>{
                 const code=serviceCode(activity)
-                const activityType=code==="A"?"Konkurz":code==="Z"?"Zájazd":typeLabel(activity.type)
-                const program=resolvedProgram(activity)
-                const pieces=activity.type!=="off"&&code!=="A"?piecesLine(program,activity.notes):null
+                const tour=code==="Z"
+                const activityType=code==="A"?"Konkurz":tour?TOUR_SERVICE_LABEL:typeLabel(activity.type)
+                const program=tour?null:resolvedProgram(activity)
+                const pieces=!tour&&activity.type!=="off"&&code!=="A"?piecesLine(program,activity.notes):null
                 return (
                   <article key={activity.id} className="px-5 py-4">
                     <div className="flex items-baseline justify-between gap-4">
                       <p className={"text-[13px] uppercase tracking-[.09em] "+(code==="A"?"text-[#54432c]":"text-[#54432c]")}>{activityType}</p>
-                      {activity.startTime&&<p className={"text-[26px] font-normal tracking-[-.035em] "+(code==="A"?"text-[#735d44]":"text-black")}>{activity.startTime}{activity.endTime?" – "+activity.endTime:""}</p>}
+                      {!tour&&activity.startTime&&<p className={"text-[26px] font-normal tracking-[-.035em] "+(code==="A"?"text-[#735d44]":"text-black")}>{activity.startTime}{activity.endTime?" – "+activity.endTime:""}</p>}
                     </div>
-                    {activity.type!=="off" && (
+                    {!tour&&activity.type!=="off" && (
                       <>
                         {code==="A" && <p className="mt-2 text-[14px] leading-snug text-[#735d44]">{activity.title}</p>}
                         {pieces&&<p className="mt-2 text-[17px] font-semibold leading-snug text-[#16233a]">{pieces}</p>}
@@ -186,8 +187,8 @@ export function CalendarView({ activities }: { activities: Activity[] }) {
                         ) : null}
                       </>
                     )}
-                    {activity.conductor&&<p className="mt-3 text-[13px] text-[#54432c]">Dirigent · {activity.conductor}</p>}
-                    {activity.venue&&<p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-[#54432c]"><MapPin className="h-3 w-3"/>{activity.venue}</p>}
+                    {!tour&&activity.conductor&&<p className="mt-3 text-[13px] text-[#54432c]">Dirigent · {activity.conductor}</p>}
+                    {!tour&&activity.venue&&<p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-[#54432c]"><MapPin className="h-3 w-3"/>{activity.venue}</p>}
                   </article>
                 )
               })}

@@ -2,7 +2,7 @@ import { and, eq, sql } from 'drizzle-orm'
 import { db, pool } from './db'
 import { participationChoice, timeEntry } from './db/schema'
 import { seasonData } from './season-data-2026-27'
-import { canChooseParticipation, plannedHours, isAudition } from './work-plan'
+import { canChooseParticipation, plannedHours, isAudition, isTourService, serviceDisplayTitle } from './work-plan'
 import { programByActivity, workPrograms } from './work-programs'
 import { isIp, isService, timeMinutes, automaticRange, type Entry } from './epc/model'
 
@@ -76,7 +76,10 @@ async function assertNewParticipationFitsIp(database:Database,userId:string,acti
       if(conflict){
         const date=service.date.split('-').reverse().join('.')
         const serviceTime=service.endTime?`${service.startTime}–${service.endTime}`:`od ${service.startTime}`
-        throw new ParticipationConflictError(`Službu „${service.title}“ ${date} (${serviceTime}) nemožno označiť „Hrám“: prekrýva sa s ručne zadanou IP ${conflict.startTime}–${conflict.endTime}. Najprv upravte čas IP.`)
+        const serviceLabel=isTourService(service)
+          ? `Službu „${serviceDisplayTitle(service)}“ ${date}`
+          : `Službu „${service.title}“ ${date} (${serviceTime})`
+        throw new ParticipationConflictError(`${serviceLabel} nemožno označiť „Hrám“: prekrýva sa s ručne zadanou IP ${conflict.startTime}–${conflict.endTime}. Najprv upravte čas IP.`)
       }
     }
   }

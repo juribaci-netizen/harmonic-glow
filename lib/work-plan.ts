@@ -2,6 +2,34 @@ import type { SeasonActivity } from './season-data-2026-27'
 
 export const isAudition = (activity: {title:string;type?:string}) => activity.type!=='individual' && activity.type!=='ip' && /konkurz/i.test(activity.title)
 
+export const TOUR_SERVICE_LABEL = 'Zájazd'
+
+/**
+ * A tour/travel service is shown to the musician only as “Zájazd”.
+ * The published title, route and times stay in the internal data for
+ * participation checks and whole-hour calculations; rehearsals and
+ * concerts that merely happen on tour keep their own labels/program.
+ */
+export function isTourService(activity: {title:string;type?:string}) {
+  if (activity.type==='off' || activity.type==='ip' || activity.type==='individual') return false
+  const title = activity.title.trim()
+  return /^(zájazd|turné|odjazd|návrat|presun|odlet|prílet)/i.test(title)
+    || /^cesta\s+(vlakom|autobusom|lietadlom|loďou|autom|do|na|z)\b/i.test(title)
+    || /^cesta\b.*(?:→|–|-)/i.test(title)
+    || /^(vlak|autobus|let)\b/i.test(title)
+}
+
+export function serviceDisplayTitle(activity: {title:string;type?:string}) {
+  return isTourService(activity) ? TOUR_SERVICE_LABEL : activity.title
+}
+
+export function workProgramDisplayTitle(title: string, activity: {title:string;type?:string}) {
+  return isTourService(activity)
+    && (title===activity.title || /zájazd|turné|praha|prahe|viedeň|vienna/i.test(title))
+    ? TOUR_SERVICE_LABEL
+    : title
+}
+
 export function canChooseParticipation(activity: Pick<SeasonActivity, 'type' | 'startTime' | 'title' | 'notes'>) {
   return !isAudition(activity) && activity.type !== 'off' && activity.type !== 'ip' && !/zruš/i.test(`${activity.title} ${activity.notes ?? ''}`)
 }

@@ -5,7 +5,7 @@ import { useI18n } from "@/components/language-provider"
 import { Download } from "lucide-react"
 import { setActivityParticipation, setBulkParticipation, setProgramParticipation } from '@/app/actions/schedule'
 import { bratislavaNow,timeMinutes } from '@/lib/epc/model'
-import { canChooseParticipation } from '@/lib/work-plan'
+import { canChooseParticipation, isTourService, TOUR_SERVICE_LABEL, workProgramDisplayTitle } from '@/lib/work-plan'
 import { piecesLine } from '@/lib/pieces'
 import type { SeasonActivity } from '@/lib/season-data-2026-27'
 
@@ -260,14 +260,16 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
                   <div className="min-w-0 flex-1 divide-y divide-black/[.05]">
                     {items.map((a,itemIndex) => {
                       const off=a.type==="off"
+                      const tour=isTourService(a)
                       const audition=/konkurz/i.test(a.title)
                       const cancelled=/zruš/i.test((a.title||"")+" "+(a.notes||""))
-                      const time=timeLabel(a)
-                      const staffing=staffingLabel(a)
-                      const program=resolvedProgram(a)
-                      const notes=cleanNotes(a)
-                      const pieces=!off&&!cancelled?piecesLine(program,a.notes):null
-                      const label=cancelled ? "Zrušená" : off ? "Voľno" : audition ? a.title : typeLabel(a.type)
+                      const time=tour?"":timeLabel(a)
+                      const staffing=tour?null:staffingLabel(a)
+                      const program=tour?null:resolvedProgram(a)
+                      const notes=tour?null:cleanNotes(a)
+                      const pieces=!tour&&!off&&!cancelled?piecesLine(program,a.notes):null
+                      const label=cancelled ? "Zrušená" : off ? "Voľno" : tour ? TOUR_SERVICE_LABEL : audition ? a.title : typeLabel(a.type)
+                      const programTitle=a.workProgram?workProgramDisplayTitle(a.workProgram.title,a):null
                       const repeatedTitle=a.title.trim().toLocaleLowerCase(locale)===label.trim().toLocaleLowerCase(locale)
                       const notPlaying=activityValue(a)===false
                       const subdued=off||audition
@@ -275,21 +277,21 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
                       return (
                         <article key={a.id} data-activity-id={a.id} data-not-playing={notPlaying?"":undefined} className={"px-4 py-3 "+(subdued||notPlaying?"bg-[#fafafa]":"bg-white")}>
                           {a.workProgram&&firstInProgram.get(a.workProgram.id)===a.id&&<div className="mb-4 rounded-xl bg-[#f6f2ec] p-3">
-                            <h2 className="text-sm font-semibold leading-snug">{a.workProgram.title}</h2>
+                            <h2 className="text-sm font-semibold leading-snug">{programTitle}</h2>
                             {canChooseParticipation(a)&&<div className="mt-2.5">
                               <p className="mb-1.5 text-[13px] font-medium text-black/70">Celý program</p>
-                              <ParticipationButtons label={`Účasť na programe ${a.workProgram.title}`} value={programValue(a)} pending={pendingKeys.has('p:'+a.workProgram.id)} onChange={value=>chooseProgram(a,value)}/>
+                              <ParticipationButtons label={`Účasť na programe ${programTitle}`} value={programValue(a)} pending={pendingKeys.has('p:'+a.workProgram.id)} onChange={value=>chooseProgram(a,value)}/>
                               {pendingKeys.has('p:'+a.workProgram.id)&&<p role="status" className="mt-1.5 text-[13px] text-black/70">Ukladám…</p>}
                               {errors['p:'+a.workProgram.id]&&<p role="alert" className="mt-1.5 text-xs text-red-700">{errors['p:'+a.workProgram.id]}</p>}
                             </div>}
                           </div>}
                           <div data-activity-content className={notPlaying?"opacity-50":""}>
                           <div className="flex items-baseline justify-between gap-3">
-                            <h3 className={(subdued?"text-[15px] font-medium text-black/70":"text-[19px] font-semibold text-black")+" leading-tight tracking-[-.025em]"}>{label}{a.conductor&&!off&&!cancelled?<span className="font-normal text-black/68"> · {a.conductor}</span>:null}</h3>
+                            <h3 className={(subdued?"text-[15px] font-medium text-black/70":"text-[19px] font-semibold text-black")+" leading-tight tracking-[-.025em]"}>{label}{a.conductor&&!tour&&!off&&!cancelled?<span className="font-normal text-black/68"> · {a.conductor}</span>:null}</h3>
                             {time&&<p className={"shrink-0 tabular-nums "+(subdued?"text-[13px] font-normal text-black/62":"text-[17px] font-semibold text-black/80")}>{time}</p>}
                           </div>
                           {pieces&&<p className="mt-1 text-[16px] font-semibold leading-snug text-[#16233a]">{pieces}</p>}
-                          {!off&&!cancelled&&(program||notes||staffing||a.venue||!repeatedTitle)&&(
+                          {!tour&&!off&&!cancelled&&(program||notes||staffing||a.venue||!repeatedTitle)&&(
                             <details className="group mt-1">
                               <summary className="flex min-h-12 items-center cursor-pointer list-none text-[14px] font-medium text-black/68 [&::-webkit-details-marker]:hidden">
                                 <span className="group-open:hidden">Program a detaily ›</span>
@@ -307,7 +309,7 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
                           </div>
                           {canChooseParticipation(a)&&<div className="mt-3 border-t border-black/[.06] pt-3">
                             {a.workProgram&&firstInProgram.get(a.workProgram.id)===a.id&&<p className="mb-1.5 text-[13px] font-medium text-black/70">Len táto služba</p>}
-                            <ParticipationButtons label={`Účasť služby ${a.date} ${a.startTime??''}`} value={activityValue(a)} pending={pendingKeys.has('a:'+a.id)} onChange={value=>chooseActivity(a,value)}/>
+                            <ParticipationButtons label={tour?`Účasť služby ${TOUR_SERVICE_LABEL} ${a.date}`:`Účasť služby ${a.date} ${a.startTime??''}`} value={activityValue(a)} pending={pendingKeys.has('a:'+a.id)} onChange={value=>chooseActivity(a,value)}/>
                             <div className="flex items-center gap-3">
                               {isOverride(a)&&a.workProgram&&<button type="button" disabled={pendingKeys.has('a:'+a.id)} onClick={()=>chooseActivity(a,null)} className="min-h-12 text-[14px] font-medium text-black/70 underline-offset-2 hover:underline disabled:opacity-50">Výnimka · podľa programu</button>}
                               {pendingKeys.has('a:'+a.id)&&<p role="status" className="text-[13px] text-black/70">Ukladám…</p>}
