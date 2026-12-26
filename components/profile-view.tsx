@@ -2,6 +2,7 @@
 
 import { useI18n } from "@/components/language-provider"
 import { Mail, Phone, Music2, MapPin, CalendarDays, Globe2, ChevronRight, Bell } from "lucide-react"
+import { BackupShareCard } from "@/components/improvements"
 
 type Profile={fullName:string|null;instrument:string|null;section:string|null;position:string|null;phone:string|null}
 
@@ -37,6 +38,8 @@ export function ProfileView({user,profile}:{user:{name:string;email:string};prof
       <Row icon={<Bell/>} label="Notifikácie" value="Zapnuté" chevron/>
       <Row icon={<Globe2/>} label="Jazyk" value={lang==="sk"?"Slovenčina":lang==="de"?"Deutsch":"English"} chevron/>
     </Group>
+
+    <BackupShareCard fullName={fullName} section={section} />
 
     <p className="px-2 pb-2 text-center text-[15px] text-[#54432c]">Worktime · Slovenská filharmónia</p>
   </div>

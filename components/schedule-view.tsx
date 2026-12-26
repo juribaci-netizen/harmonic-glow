@@ -7,6 +7,7 @@ import { setActivityParticipation, setBulkParticipation, setProgramParticipation
 import { bratislavaNow,timeMinutes } from '@/lib/epc/model'
 import { canChooseParticipation, isTourService, TOUR_SERVICE_LABEL, workProgramDisplayTitle } from '@/lib/work-plan'
 import { piecesLine } from '@/lib/pieces'
+import { PlanImportCard } from '@/components/improvements'
 import type { SeasonActivity } from '@/lib/season-data-2026-27'
 
 type Activity = {
@@ -219,6 +220,7 @@ export function ScheduleView({ activities,initialNow }: { activities: Activity[]
       </header>
 
       <div className="pt-4">
+        <PlanImportCard activities={activities} />
         <label className="flex min-h-12 items-center gap-2.5 text-[15px] text-black/60">
           <input type="checkbox" checked={showPast} onChange={event => setShowPast(event.target.checked)} className="h-6 w-6 accent-[#9a6b2f]"/>
           Zobraziť aj služby pred začiatkom mesiaca

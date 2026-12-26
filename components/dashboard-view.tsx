@@ -1,11 +1,15 @@
 "use client"
 
 import { CalendarView } from "@/components/calendar-view"
+import { ChangesCard, StatsCard, TodayCard } from "@/components/improvements"
 
 type Activity = { id:number; date:string; type:string; startTime:string|null; endTime:string|null; title:string; conductor:string|null; venue:string|null; program:string|null; notes:string|null }
 export function DashboardView({ activities }:{ activities:Activity[] }) {
   return <div className="space-y-7">
+    <TodayCard activities={activities} />
+    <ChangesCard activities={activities} />
     <CalendarView activities={activities} />
+    <StatsCard activities={activities} />
 
     <section>
       <div className="mb-2 flex items-center justify-between px-1">

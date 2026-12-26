@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: 'Worktime',
   description: 'Worktime — Slovak Philharmonic work-hour management.',
   applicationName: 'Worktime',
+  manifest: '/manifest.webmanifest',
   generator: 'v0.app',
   icons: {
     icon: '/icon.svg',
@@ -66,6 +67,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="antialiased font-sans">
         <LanguageProvider>{children}</LanguageProvider>
         <Script id="fit-epc-employee-names" strategy="afterInteractive">{fitEpcNamesScript}</Script>
+        <Script id="worktime-sw" strategy="afterInteractive">{`if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{})}`}</Script>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

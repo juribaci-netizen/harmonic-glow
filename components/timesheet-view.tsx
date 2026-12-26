@@ -6,7 +6,8 @@ import { setManualService,setManualIpTime } from '@/app/actions/time-entries'
 import { saveEpcSignature,saveEpcEnsemble } from '@/app/actions/epc-signature'
 import { saveEpcName } from '@/app/actions/profile'
 import { EpcForm, type EpcFormHandle } from './epc-form'
-import { MONTHS,parseRange,type Entry,type Slot,type Ensemble } from '@/lib/epc/model'
+import { MONTHS,parseRange,bratislavaNow,type Entry,type Slot,type Ensemble } from '@/lib/epc/model'
+import { submissionChecklist,checklistReady,closeReminderDue } from '@/lib/improvements'
 
 type Report={submissionIssues?:string[];weeklyTotals?:{weekStart:string;totalHours:number}[];entries:Entry[];signatureData:string|null;ensemble:Ensemble|null;fullName:string}
 export function TimesheetView({initialEntries,year:initialYear,month:initialMonth,userId,fullName,pdfEditor=false}:{initialEntries:Entry[];year:number;month:number;userId:string;fullName:string;pdfEditor?:boolean}) {
@@ -104,6 +105,8 @@ export function TimesheetView({initialEntries,year:initialYear,month:initialMont
       setSigning(false)
     }catch{}
   }
+  const checklist=submissionChecklist(report)
+  const closeDue=!loading&&closeReminderDue(year,month,bratislavaNow().date)
   const pdfUrl=`/api/epc-pdf?year=${year}&month=${month}`
   const sendIssues=[...(report.submissionIssues??['Kontrola výkazu ešte nie je dokončená.']),...(hasDrafts?['Uložte rozpracované zmeny.']:[])]
   const sharePdf=async()=>{
@@ -129,6 +132,16 @@ export function TimesheetView({initialEntries,year:initialYear,month:initialMont
         else setError(error instanceof Error?error.message:'PDF sa nepodarilo zdieľať.')
       }
     }finally{setSharing(false)}
+  }
+  const monthlyClose=async()=>{
+    if(locked||hasDrafts)return
+    if(!checklistReady(checklist)||sendIssues.length){setValidationOpen(true);return}
+    try{
+      const key=`${year}-${String(month+1).padStart(2,'0')}`
+      const closed=JSON.parse(localStorage.getItem('epc-closed-months')||'[]') as string[]
+      if(!closed.includes(key))localStorage.setItem('epc-closed-months',JSON.stringify([...closed,key]))
+    }catch{/* archive marker is best-effort */}
+    await sharePdf()
   }
   const saveChanges=async(goBack=false)=>{
     if(locked||savingAll)return
@@ -156,6 +169,14 @@ export function TimesheetView({initialEntries,year:initialYear,month:initialMont
       {error&&<p role="alert" className="mx-3 mb-3 rounded-lg bg-red-50 p-3 text-[15px] text-red-800">{error}</p>}
       <p role="status" aria-live="polite" className="px-3 text-[14px] text-black/75 empty:hidden">{loading?'Načítavam výkaz…':saving?status:hasDrafts?'Neuložená zmena':status}</p>
       {!loading&&<EpcForm editorRef={editor} key={`${year}-${month}`} entries={report.entries} year={year} month={month} name={report.fullName} signatureData={report.signatureData} ensemble={report.ensemble} zoom={1} busy={saving} showPlannedPreparation onService={saveService} onRange={saveRange} onName={saveName} onEnsemble={value=>mutate(()=>saveEpcEnsemble(year,month,value))} onDirty={dirtyChanged}/>}
+      {!loading&&<div className="mx-3 mt-3 rounded-[16px] bg-[#f6f2ec] p-3" aria-label="Kontrola pred odoslaním">
+        <p className="text-[15px] font-semibold">{checklistReady(checklist)?'🟢 Pripravené na odoslanie':'🔴 Ešte niečo chýba'}{closeDue?' · čas na mesačný uzáver':''}</p>
+        <ul className="mt-1.5 space-y-1 text-[14px]">
+          {checklist.map(item=><li key={item.label}>{item.level==='ok'?'🟢':item.level==='warn'?'🟡':'🔴'} {item.label}{item.detail?<span className="block pl-6 text-black/60">{item.detail}</span>:null}</li>)}
+        </ul>
+        <button type="button" disabled={locked||hasDrafts} onClick={()=>void monthlyClose()} className="mt-3 min-h-12 w-full rounded-xl bg-black px-4 py-3 text-[16px] font-semibold text-white disabled:opacity-40">Mesačný uzáver 1 klik</button>
+        <p className="mt-1.5 text-[13px] text-black/60">Skontroluje, archivuje mesiac a pripraví PDF na odoslanie. Nič sa neodošle bez tvojho výberu.</p>
+      </div>}
       <div className="grid grid-cols-2 gap-3 p-3">
         <a href={locked||hasDrafts?undefined:`${pdfUrl}&download=1`} aria-disabled={locked||hasDrafts} download={`EPC-${year}-${String(month+1).padStart(2,'0')}.pdf`} className={`block rounded-xl border border-black/15 bg-white flex min-h-12 items-center justify-center px-4 py-3 text-center text-[16px] font-semibold text-black ${locked||hasDrafts?'pointer-events-none opacity-40':''}`}>Vytlačiť</a>
         <button disabled={locked||hasDrafts} onClick={()=>{setHasInk(false);setSigning(true)}} className="w-full rounded-xl bg-black min-h-12 px-4 py-3 text-[16px] font-semibold text-white disabled:opacity-40">Podpísať</button>
